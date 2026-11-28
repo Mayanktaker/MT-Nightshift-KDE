@@ -50,7 +50,7 @@ void MTNightshiftStyle::paintIndicator(const QStyleOption *option, QPainter *pai
     const bool enabled = option->state.testFlag(State_Enabled);
     const bool marked = option->state.testFlag(State_On) || option->state.testFlag(State_NoChange);
     const bool hovered = enabled && option->state.testFlag(State_MouseOver);
-    const bool focused = enabled && option->state.testFlag(State_HasFocus);
+    const bool focused = enabled && keyboardFocus(option);
     const QRectF rect = QRectF(option->rect);
     const qreal shortest = qMin(rect.width(), rect.height());
     const qreal radius = radio ? shortest / 2.0 : qMin(kControlRadius, shortest / 4.0);

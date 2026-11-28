@@ -160,6 +160,7 @@ check-math:
 	@mkdir -p build/style-probe
 	g++ -fPIC -std=c++17 -O2 $(QT_CFLAGS) -Iapplication-style/src \
 		tools/style-probe/check-math.cpp application-style/src/stylepainting.cpp \
+		application-style/src/transitions.cpp \
 		-o build/style-probe/check-math $(QT_LIBS)
 	QT_QPA_PLATFORM=offscreen ./build/style-probe/check-math
 
@@ -178,7 +179,7 @@ STYLE_SCHEMES := MT-Nightshift MT-Dayshift MT-Nord-Night MT-Nord-Day MT-One-Dark
 check-style: style
 	@mkdir -p build/style-probe
 	$(MOC) tools/style-probe/status-card-widget.h -o build/style-probe/moc-status-card.cpp
-	g++ -fPIC -std=c++17 -O2 $(QT_CFLAGS) -Itools/style-probe \
+	g++ -fPIC -std=c++17 -O2 $(QT_CFLAGS) -Itools/style-probe -Iapplication-style/src \
 		tools/style-probe/render-fields.cpp build/style-probe/moc-status-card.cpp \
 		-o build/style-probe/render-fields $(QT_LIBS)
 	@set -e; for scheme in $(STYLE_SCHEMES); do \

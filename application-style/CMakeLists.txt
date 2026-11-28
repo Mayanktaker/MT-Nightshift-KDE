@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(mtnightshiftstyle VERSION 1.7.0 LANGUAGES CXX)
+project(mtnightshiftstyle VERSION 1.7.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,8 @@ add_library(mtnightshiftstyle MODULE
     src/mtnightshiftitems.cpp
     src/stylepainting.cpp
     src/stylepainting.h
+    src/transitions.cpp
+    src/transitions.h
     src/stylerecognition.cpp
     src/stylerecognition.h
     src/mtnightshiftstyleplugin.cpp

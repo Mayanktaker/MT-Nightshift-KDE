@@ -9,6 +9,7 @@
 // Style entry points: construction and the QStyle dispatch.
 #include "mtnightshiftstyle.h"
 #include "stylepainting.h"
+#include "transitions.h"
 #include "stylerecognition.h"
 
 #include <QAbstractItemView>
@@ -18,6 +19,8 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QEvent>
+#include <QFocusEvent>
 #include <QDockWidget>
 #include <QLatin1StringView>
 #include <QMetaObject>
@@ -33,6 +36,7 @@
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionFrame>
+#include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QStyleOptionTab>
 #include <QStyleOptionToolButton>
@@ -53,7 +57,60 @@ int ownCapacityBarElement()
 } // namespace
 
 // Builds the style on the installed Breeze style, or the native style when absent.
-MTNightshiftStyle::MTNightshiftStyle() : QProxyStyle(QStyleFactory::create(QStringLiteral("Breeze"))) {}
+MTNightshiftStyle::MTNightshiftStyle() : QProxyStyle(QStyleFactory::create(QStringLiteral("Breeze")))
+{
+    // The style outlives any widget it paints, so it is the right owner of the
+    // device tracker; the filter must see presses before focus moves.
+    if (QCoreApplication::instance()) {
+        QCoreApplication::instance()->installEventFilter(this);
+    }
+}
+
+// Keyboard focus is a promise about intent, not a flag: a field clicked with the
+// mouse must not wear the ring a keyboard user depends on.
+bool MTNightshiftStyle::keyboardFocus(const QStyleOption *option) const
+{
+    return option && option->state.testFlag(QStyle::State_HasFocus)
+        && m_focusSource == FocusSource::Keyboard;
+}
+
+// Lets the probe — and only the probe — choose the device a render represents.
+int MTNightshiftStyle::focusSource() const
+{
+    return m_focusSource == FocusSource::Keyboard ? 0 : 1;
+}
+
+void MTNightshiftStyle::setFocusSource(int source)
+{
+    m_focusSource = source == 0 ? FocusSource::Keyboard : FocusSource::Mouse;
+}
+
+// A press or a keyboard navigation is the only thing that changes the device
+// focus rings answer to; anything else leaves the last answer in place.
+bool MTNightshiftStyle::eventFilter(QObject *watched, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+        m_focusSource = FocusSource::Mouse;
+        break;
+    case QEvent::KeyPress:
+        m_focusSource = FocusSource::Keyboard;
+        break;
+    case QEvent::Destroy:
+        // A paint key must never outlive the widget it names.
+        forgetTransitions(static_cast<QWidget *>(watched));
+        break;
+    case QEvent::FocusIn:
+        // A programmatic focus (shown window, tab) counts as keyboard intent.
+        if (static_cast<QFocusEvent *>(static_cast<void *>(event))->reason() != Qt::MouseFocusReason) {
+            m_focusSource = FocusSource::Keyboard;
+        }
+        break;
+    default:
+        break;
+    }
+    return QProxyStyle::eventFilter(watched, event);
+}
 
 // Draws our own line edit and check indicators, delegating all other primitives.
 void MTNightshiftStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
@@ -280,6 +337,12 @@ void MTNightshiftStyle::drawComplexControl(ComplexControl control, const QStyleO
     if (control == CC_SpinBox) {
         const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
         if (spin && paintSpinBox(spin, painter, widget)) {
+            return;
+        }
+    }
+    if (control == CC_ScrollBar) {
+        const auto *bar = qstyleoption_cast<const QStyleOptionSlider *>(option);
+        if (bar && paintScrollBarHandle(bar, painter, widget)) {
             return;
         }
     }

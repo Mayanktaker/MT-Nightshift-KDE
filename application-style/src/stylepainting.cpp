@@ -7,6 +7,8 @@
  */
 #include "stylepainting.h"
 
+#include "transitions.h"
+
 #include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QLineEdit>
@@ -135,27 +137,11 @@ int pushButtonLabelInset(const QStyleOption *option)
     return qMin(qRound(radius / 2.0), qMin(option->rect.width(), option->rect.height()) / 4);
 }
 
-// True when a combo box or spin box reads as focused: either the container holds
-// focus, or the widget in its focus chain does — editable containers put focus
-// on their embedded editor, so the option state alone would miss it.
-bool fieldContainerFocused(const QStyleOption *option, const QWidget *widget)
-{
-    if (option && option->state.testFlag(QStyle::State_HasFocus)) {
-        return true;
-    }
-    if (!widget || !option || !option->state.testFlag(QStyle::State_Enabled)) {
-        return false;
-    }
-    const QWidget *focused = widget->focusWidget();
-    // focusWidget can be stale after focus moved out of the subtree, so the real
-    // keyboard focus must be confirmed before the editor counts.
-    return focused && focused != widget && focused->hasFocus()
-        && qobject_cast<const QLineEdit *>(focused);
-}
 
 // Fills a field at rest, with a quiet hover outline or a stronger focus ring.
 void paintFieldSurface(QPainter *painter, const QRectF &rect, const QColor &fill, bool focused,
-                       bool hovered, const QPalette &palette, QPalette::ColorGroup group)
+                       bool hovered, const QPalette &palette, QPalette::ColorGroup group,
+                       const QWidget *widget)
 {
     const qreal radius = qMin(kControlRadius, qMin(rect.width(), rect.height()) / 2.0);
     // Disabled wins over every interaction cue: a cached `underMouse()` or a
@@ -175,14 +161,18 @@ void paintFieldSurface(QPainter *painter, const QRectF &rect, const QColor &fill
         paintSurface(painter, rect, radius, kOutlineWidth, lifted, outline);
         return;
     }
+    const QColor accent = palette.color(group, QPalette::Highlight);
     if (focused) {
-        const QColor ring = readableAccent(palette.color(group, QPalette::Highlight), fill, kFocusContrast);
-        paintSurface(painter, rect, radius, kFocusOutlineWidth, fill, ring);
+        const QColor ring = readableAccent(accent, fill, kFocusContrast);
+        const QColor shown = widget ? easedColour(const_cast<QWidget *>(widget), Cue::Focus, ring)
+                                    : quietAccent(accent, fill);
+        paintSurface(painter, rect, radius, kFocusOutlineWidth, fill, shown);
         return;
     }
     if (hovered) {
-        const QColor outline = quietAccent(palette.color(group, QPalette::Highlight), fill);
-        paintSurface(painter, rect, radius, kOutlineWidth, fill, outline);
+        const QColor outline = quietAccent(accent, fill);
+        const QColor shown = widget ? easedColour(const_cast<QWidget *>(widget), Cue::Hover, outline) : fill;
+        paintSurface(painter, rect, radius, kOutlineWidth, fill, shown);
         return;
     }
     fillSurface(painter, rect, radius, fill);

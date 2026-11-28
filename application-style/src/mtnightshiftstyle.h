@@ -17,6 +17,7 @@ class QStyleOptionComplex;
 class QStyleOptionMenuItem;
 class QStyleOptionProgressBar;
 class QStyleOptionViewItem;
+class QStyleOptionSlider;
 class QStyleOptionSpinBox;
 class QStyleHintReturn;
 
@@ -33,6 +34,16 @@ class MTNightshiftStyle : public QProxyStyle
 public:
     // Uses the installed Breeze style as the base, falling back to the native style.
     MTNightshiftStyle();
+
+    // Input device that last moved focus: focus rings appear for keyboard focus
+    // only, so a mouse click does not leave a ring behind.
+    enum class FocusSource { Keyboard, Mouse };
+    // True when the option is focused and the focus came from the keyboard.
+    bool keyboardFocus(const QStyleOption *option) const;
+    // Sets the device the next paint reads; the probe sets the property this backs.
+    Q_PROPERTY(int focusSource READ focusSource WRITE setFocusSource)
+    int focusSource() const;
+    Q_INVOKABLE void setFocusSource(int source);
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
                        const QWidget *widget = nullptr) const override;
@@ -98,9 +109,19 @@ private:
                         const QWidget *widget) const;
 
 protected:
+    // Tracks the last input device that moved focus, for the whole application.
+    bool eventFilter(QObject *watched, QEvent *event) override;
     // Answers KDE's custom-element query for CE_CapacityBar with our own element id.
     int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
                   QStyleHintReturn *hintReturn) const override;
+    // Paints a scroll-bar handle; widens it on hover without moving the gutter.
+    bool paintScrollBarHandle(const QStyleOptionSlider *option, QPainter *painter,
+                              const QWidget *widget) const;
     // Paints a check box or radio indicator in the Sculpted shape.
     void paintIndicator(const QStyleOption *option, QPainter *painter, bool radio) const;
+
+private:
+    // Device that last changed focus; keyboard by default so a fresh window's
+    // initial focus still rings.
+    FocusSource m_focusSource = FocusSource::Keyboard;
 };
