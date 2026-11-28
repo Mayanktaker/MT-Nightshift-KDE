@@ -65,7 +65,7 @@ bool MTNightshiftStyle::paintLineEdit(const QStyleOption *option, QPainter *pain
     const QPalette &palette = panel->palette;
     const QPalette::ColorGroup group = colorGroup(panel);
     const bool enabled = panel->state.testFlag(State_Enabled);
-    const bool focused = panel->state.testFlag(State_HasFocus) && enabled;
+    const bool focused = keyboardFocus(panel) && enabled;
     const bool hovered = panel->state.testFlag(State_MouseOver) && enabled;
     const QRectF rect = QRectF(panel->rect);
     // The field reads as a tone step, not a frame: the theme's Base colour. KIO tints
@@ -74,7 +74,7 @@ bool MTNightshiftStyle::paintLineEdit(const QStyleOption *option, QPainter *pain
     const QColor fill = (navigatorField || !widget) && qApp
         ? qApp->palette().color(group, QPalette::Base)
         : widget->palette().color(group, QPalette::Base);
-    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group);
+    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group, widget);
     return true;
 }
 
@@ -90,7 +90,7 @@ bool MTNightshiftStyle::paintUrlNavigatorField(const QStyleOption *option, QPain
     const QPalette &palette = option->palette;
     const QPalette::ColorGroup group = colorGroup(option);
     const bool enabled = option->state.testFlag(State_Enabled);
-    const bool focused = option->state.testFlag(State_HasFocus) && enabled;
+    const bool focused = keyboardFocus(option) && enabled;
     const bool hovered = option->state.testFlag(State_MouseOver) && enabled;
     const QRectF rect = QRectF(option->rect);
     // The theme's input tone, taken from the application palette. KIO tints the
@@ -99,7 +99,7 @@ bool MTNightshiftStyle::paintUrlNavigatorField(const QStyleOption *option, QPain
     // antialiasing showed, so the path bar read as "no proper roundness".
     const QColor fill = qApp ? qApp->palette().color(group, QPalette::Base)
                              : palette.color(group, QPalette::Base);
-    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group);
+    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group, widget);
     return true;
 }
 
@@ -114,7 +114,7 @@ bool MTNightshiftStyle::paintComboBox(const QStyleOptionComboBox *option, QPaint
     const QPalette &palette = option->palette;
     const QPalette::ColorGroup group = colorGroup(option);
     const bool focused = option->state.testFlag(State_Enabled)
-        && fieldContainerFocused(option, widget);
+        && keyboardFocus(option);
     const bool hovered = option->state.testFlag(State_MouseOver)
         && option->state.testFlag(State_Enabled);
     const QRectF rect = QRectF(option->rect);
@@ -122,7 +122,7 @@ bool MTNightshiftStyle::paintComboBox(const QStyleOptionComboBox *option, QPaint
     // keep the button tone, which keeps the file dialog's two rows distinct.
     const QColor fill = option->editable ? palette.color(group, QPalette::Base)
                                          : palette.color(group, QPalette::Button);
-    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group);
+    paintFieldSurface(painter, rect, fill, focused, hovered, palette, group, widget);
     QStyleOption arrowOption(*option);
     arrowOption.rect = subControlRect(CC_ComboBox, option, SC_ComboBoxArrow, widget);
     baseStyle()->drawPrimitive(PE_IndicatorArrowDown, &arrowOption, painter, widget);
@@ -141,7 +141,7 @@ bool MTNightshiftStyle::paintSpinBox(const QStyleOptionSpinBox *option, QPainter
     const QPalette &palette = option->palette;
     const QPalette::ColorGroup group = colorGroup(option);
     const bool focused = option->state.testFlag(State_Enabled)
-        && fieldContainerFocused(option, widget);
+        && keyboardFocus(option);
     const bool hovered = option->state.testFlag(State_MouseOver)
         && option->state.testFlag(State_Enabled);
     const QRectF rect = QRectF(option->rect);
@@ -149,7 +149,7 @@ bool MTNightshiftStyle::paintSpinBox(const QStyleOptionSpinBox *option, QPainter
     // a frameless editor delegate opts out, mirroring the line edit rule.
     const QColor fill = palette.color(group, QPalette::Base);
     if (option->frame) {
-        paintFieldSurface(painter, rect, fill, focused, hovered, palette, group);
+        paintFieldSurface(painter, rect, fill, focused, hovered, palette, group, widget);
     }
     if (option->buttonSymbols == QAbstractSpinBox::NoButtons) {
         return true;

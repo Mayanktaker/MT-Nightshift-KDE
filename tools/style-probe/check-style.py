@@ -580,6 +580,18 @@ def main() -> int:
     longest = max(runs) if runs else 0
     check("focus ring 1px", bool(runs) and longest <= 2, f"run={longest}px")
 
+    # Focus follows intent: a focused field clicked with the mouse draws no ring;
+    # the same field reached by the keyboard keeps its 1px accent ring.
+    def ring_px(name):
+        img = np.array(Image.open(outdir / f"{name}.png").convert("RGBA"))
+        blue = ((img[:, :, 2].astype(int) > img[:, :, 0].astype(int) + 40)
+                & (img[:, :, 3] > 10))
+        return int(blue.sum())
+
+    keyboard_ring, mouse_ring = ring_px("focus-keyboard"), ring_px("focus-mouse")
+    check("keyboard focus draws ring", keyboard_ring > 100, f"accent px={keyboard_ring}")
+    check("mouse focus draws no ring", mouse_ring == 0, f"accent px={mouse_ring}")
+
     # Disabled fields: lifted tone plus a dimmed hairline (settings pages grey
     # out whole groups — the shapes must stay legible without the focus ring).
     for name in ["disabled-combo", "disabled-editable-combo", "disabled-lineedit"]:
@@ -732,6 +744,22 @@ def main() -> int:
           f"fill cols {int(cols.min())}-{int(cols.max())}" if len(cols) else "none")
 
     # 12px scroll-bar gutter (needs Breeze's 21px to clamp down from).
+    # Handle feedback: 8px at rest, 10px under the pointer, both centred in the
+    # 12px gutter so the bar never shifts as the cursor arrives.
+    def handle_span(name):
+        img = np.array(Image.open(outdir / f"{name}.png").convert("RGBA"))
+        cols = np.where(img[:, :, 3].max(axis=0) > 10)[0]
+        return (int(cols.min()), int(cols.max())) if len(cols) else (-1, -1)
+
+    rest_l, rest_r = handle_span("scrollbar-rest")
+    hover_l, hover_r = handle_span("scrollbar-hover")
+    check("scroll-bar handle widens on hover",
+          rest_r - rest_l + 1 == 8 and hover_r - hover_l + 1 == 10,
+          f"rest={rest_r - rest_l + 1}px hover={hover_r - hover_l + 1}px")
+    check("scroll-bar handle stays centred",
+          (rest_l + rest_r) == (hover_l + hover_r) == 11,
+          f"rest spans {rest_l}..{rest_r}, hover {hover_l}..{hover_r}")
+
     if not ci:
         scrollbar = np.array(Image.open(outdir / "scrollbar.png").convert("RGBA"))
         opaque_cols = np.where(scrollbar[:, :, 3].max(axis=0) > 10)[0]

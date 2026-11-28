@@ -33,6 +33,7 @@
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionFrame>
+#include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 
 #include <cmath>
@@ -56,7 +57,7 @@ bool MTNightshiftStyle::paintToolButton(const QStyleOption *option, QPainter *pa
     // Keyboard focus is a state in its own right, not a modifier of hover: a
     // focused button under the pointer used to take this branch and lose its
     // focus cue entirely, because Breeze never gets to draw the panel.
-    const bool focused = enabled && option->state.testFlag(QStyle::State_HasFocus);
+    const bool focused = enabled && keyboardFocus(option);
     // Idle buttons stay with Breeze, and a disabled button draws no hover
     // surface at all; only a real state gets our pill.
     if (!pressed && !checked && !focused && !(enabled && hovered)) {
@@ -202,7 +203,7 @@ bool MTNightshiftStyle::paintPushButton(const QStyleOption *option, QPainter *pa
     const bool enabled = button->state.testFlag(State_Enabled);
     const bool active = button->state.testFlag(State_Sunken) || button->state.testFlag(State_On);
     const bool hovered = button->state.testFlag(State_MouseOver) && enabled && !active;
-    const bool focused = button->state.testFlag(State_HasFocus) && enabled;
+    const bool focused = keyboardFocus(button) && enabled;
     const bool flat = button->features.testFlag(QStyleOptionButton::Flat);
     const QRectF rect = QRectF(button->rect);
     const qreal radius = qMin(kControlRadius, qMin(rect.width(), rect.height()) / 2.0);
@@ -234,6 +235,41 @@ bool MTNightshiftStyle::paintPushButton(const QStyleOption *option, QPainter *pa
                                palette.color(group, QPalette::HighlightedText));
     }
     baseStyle()->drawControl(CE_PushButtonLabel, &label, painter, widget);
+    return true;
+}
+
+// Paints a scroll-bar handle as a rounded slug. The gutter stays one width so
+// layout never moves; only the handle widens on hover, which is the feedback the
+// slim 12px gutter otherwise lacks.
+bool MTNightshiftStyle::paintScrollBarHandle(const QStyleOptionSlider *option, QPainter *painter,
+                                             const QWidget *widget) const
+{
+    if (!option || !painter || !widget) {
+        return false;
+    }
+    // Layout always comes from the base style, so the trough, sub-line buttons
+    // and the handle's travel length are Breeze's; only the slug is ours, inset
+    // a little further at rest and widened on hover.
+    const QRect handle = subControlRect(CC_ScrollBar, option, SC_ScrollBarSlider, widget);
+    if (handle.isEmpty()) {
+        return false;
+    }
+    const QPalette &palette = option->palette;
+    const QPalette::ColorGroup group = colorGroup(option);
+    const bool hovered = option->state.testFlag(State_MouseOver)
+        || option->state.testFlag(State_Sunken);
+    const bool vertical = option->orientation == Qt::Vertical;
+    // Two pixels of margin each side at rest, one on hover: the handle widens by
+    // exactly 2px and stays centred, while the 12px gutter never moves.
+    const qreal inset = hovered ? kScrollBarHoverInset : kScrollBarRestInset;
+    const QRectF rect = vertical
+        ? QRectF(handle).adjusted(inset, 0, -inset, 0)
+        : QRectF(handle).adjusted(0, inset, 0, -inset);
+    const qreal thickness = vertical ? rect.width() : rect.height();
+    const QColor fill = blend(palette.color(group, QPalette::Window),
+                              palette.color(group, QPalette::WindowText),
+                              hovered ? kScrollBarHoverContrast : kScrollBarContrast);
+    fillSurface(painter, rect, thickness / 2.0, fill);
     return true;
 }
 

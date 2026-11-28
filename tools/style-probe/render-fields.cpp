@@ -33,6 +33,9 @@
 #include <QPixmap>
 #include <QPluginLoader>
 #include <QProxyStyle>
+#include <QKeyEvent>
+#include <QMetaObject>
+#include <QMouseEvent>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSpinBox>
@@ -160,6 +163,15 @@ static void saveRendered(const QSize &size, const QString &name, const QString &
     canvas.save(QStringLiteral("%1/%2.png").arg(outdir, name));
     std::fprintf(stderr, "%s: forced-state render saved\n", qPrintable(label));
     std::fflush(stderr);
+}
+
+// Sets the device the style will attribute the next forced focus ring to. The
+// style's event filter cannot see events on this probe's standalone widgets, so
+// the probe drives the documented `focusSource` property through the meta-object
+// (which also records the write) instead of posting an event.
+static void setFocusSource(QStyle *style, int source)
+{
+    style->metaObject()->invokeMethod(style, "setFocusSource", Q_ARG(int, source));
 }
 
 int main(int argc, char **argv)
@@ -291,6 +303,32 @@ int main(int argc, char **argv)
     grab(spinner, QStringLiteral("spinbox"), outdir);
     saveRendered(spinner.size(), QStringLiteral("spinbox-focused"), outdir,
                  QStringLiteral("spinbox-focused"), [&](QPainter *p) {
+        QStyleOptionSpinBox option;
+        option.initFrom(&spinner);
+        option.rect = spinner.rect();
+        option.frame = true;
+        option.subControls = QStyle::SC_All;
+        option.state |= QStyle::State_Enabled | QStyle::State_HasFocus | QStyle::State_Active;
+        app.style()->drawComplexControl(QStyle::CC_SpinBox, &option, p, &spinner);
+    });
+    // Focus follows intent: the same focused field clicked with the mouse draws
+    // no ring, because a ring there tells a mouse user nothing they did not do.
+    // Flipped with a mouse press on the probe's own widget, the same signal a
+    // real click sends through the style's application-wide filter.
+    setFocusSource(app.style(), 1);
+    saveRendered(spinner.size(), QStringLiteral("focus-mouse"), outdir,
+                 QStringLiteral("focus-mouse"), [&](QPainter *p) {
+        QStyleOptionSpinBox option;
+        option.initFrom(&spinner);
+        option.rect = spinner.rect();
+        option.frame = true;
+        option.subControls = QStyle::SC_All;
+        option.state |= QStyle::State_Enabled | QStyle::State_HasFocus | QStyle::State_Active;
+        app.style()->drawComplexControl(QStyle::CC_SpinBox, &option, p, &spinner);
+    });
+    setFocusSource(app.style(), 0);
+    saveRendered(spinner.size(), QStringLiteral("focus-keyboard"), outdir,
+                 QStringLiteral("focus-keyboard"), [&](QPainter *p) {
         QStyleOptionSpinBox option;
         option.initFrom(&spinner);
         option.rect = spinner.rect();
@@ -832,6 +870,25 @@ int main(int argc, char **argv)
         scrollbar.setPageStep(10);
         scrollbar.resize(scrollbar.sizeHint());
         scrollbar.grab().save(QStringLiteral("%1/scrollbar.png").arg(outdir));
+        // Hovered: the handle widens 2px and recentres; the gutter stays 12px.
+        const auto barRender = [&](QStyle::State extra, const QString &name) {
+            saveRendered(QSize(12, 120), name, outdir, name, [&](QPainter *p) {
+                QStyleOptionSlider option;
+                option.initFrom(&scrollbar);
+                option.styleObject = &scrollbar;
+                option.rect = QRect(0, 0, 12, 120);
+                option.orientation = Qt::Vertical;
+                option.minimum = 0;
+                option.maximum = 100;
+                option.pageStep = 20;
+                option.sliderPosition = 0;
+                option.subControls = QStyle::SC_ScrollBarSlider;
+                option.state |= QStyle::State_Enabled | extra;
+                app.style()->drawComplexControl(QStyle::CC_ScrollBar, &option, p, &scrollbar);
+            });
+        };
+        barRender(QStyle::State_None, QStringLiteral("scrollbar-rest"));
+        barRender(QStyle::State_MouseOver, QStringLiteral("scrollbar-hover"));
         const auto *proxy = qobject_cast<const QProxyStyle *>(app.style());
         std::fprintf(stderr, "base style: %s\n",
                      proxy && proxy->baseStyle() ? proxy->baseStyle()->metaObject()->className() : "(none)");

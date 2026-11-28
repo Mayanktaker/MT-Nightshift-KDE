@@ -8,6 +8,9 @@
  * renders (equal tones, extreme targets, inactive palettes).
  */
 #include "stylepainting.h"
+#include "transitions.h"
+
+#include <QLineEdit>
 
 #include <QApplication>
 #include <QPalette>
@@ -52,6 +55,45 @@ int main(int argc, char **argv)
           middle.name());
     check("blend clamps below zero", mtstyle::blend(black, white, -1.0) == black);
     check("blend clamps above one", mtstyle::blend(black, white, 2.0) == white);
+
+    // The transition's endpoints are the contract every render depends on: a
+    // settled cue paints its target, and a cue that has not advanced paints the
+    // colour it started from.
+    const QColor rest(20, 30, 40);
+    const QColor active(60, 120, 180);
+    check("transition settles on its target", mtstyle::blend(rest, active, 1.0) == active);
+    check("transition starts where it was", mtstyle::blend(rest, active, 0.0) == rest);
+    check("transition mid-fade is between the two",
+          std::abs(mtstyle::blend(rest, active, 0.5).green() - 75) <= 2,
+          mtstyle::blend(rest, active, 0.5).name());
+
+    // The transition clock, read through the style's own cue path. A forced
+    // elapsed time stands in for sleeping, so the frame is deterministic: at
+    // zero the cue is not shown yet, at the fade length it is settled.
+    qputenv("MTNS_TRANSITION_MS", "120");
+    qputenv("MTNS_TRANSITION_ELAPSED", "0");
+    QLineEdit field;
+    // First sight of a cue snaps rather than fading in from a colour nobody saw.
+    check("a new cue snaps to its target",
+          mtstyle::easedColour(&field, mtstyle::Cue::Focus, active) == active);
+    // A move back to the colour it started from has nothing to fade, so the
+    // fade below targets a third colour; two endpoints that differ prove the
+    // midpoint is a real blend rather than a snap to either end.
+    const QColor third(240, 200, 60);
+    qputenv("MTNS_TRANSITION_ELAPSED", "60");
+    const QColor midline = mtstyle::easedColour(&field, mtstyle::Cue::Focus, third);
+    check("a changed cue is mid-fade halfway through",
+          midline != active && midline != third, midline.name());
+    qputenv("MTNS_TRANSITION_ELAPSED", "400");
+    check("a changed cue settles once the fade ends",
+          mtstyle::easedColour(&field, mtstyle::Cue::Focus, third) == third,
+          mtstyle::easedColour(&field, mtstyle::Cue::Focus, third).name());
+    qputenv("MTNS_TRANSITION_MS", "0");
+    qunsetenv("MTNS_TRANSITION_ELAPSED");
+    check("no animation paints the target at once",
+          mtstyle::easedColour(&field, mtstyle::Cue::Hover, active) == active);
+    mtstyle::forgetTransitions(&field);
+    qunsetenv("MTNS_TRANSITION_MS");
 
     check("contrast is symmetric", std::abs(ratio(black, white) - ratio(white, black)) < 0.001);
     check("contrast of a tone with itself is 1", std::abs(ratio(surface, surface) - 1.0) < 0.001);

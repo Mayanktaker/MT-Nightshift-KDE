@@ -18,7 +18,7 @@ A modern, sculptured evolution of KDE Breeze for KDE Plasma 6. Built around **Ni
   - Shared 10px maximum radius for Qt control and interaction surfaces, including fields, buttons, tabs, indicators, menu rows and item hovers; QMenu popup corners stay 15px as the popup tier and the outer window corners are the Aurorae decoration above.
   - Rounded list and sidebar delegate backgrounds in QQC2 Desktop Style applications, including Discover, through `PE_PanelItemViewRow` and `CE_ItemViewItem`.
   - Borderless, rounded path bar in Dolphin (`KUrlNavigator`) with focus ring.
-  - Slim 12px scrollbar gutters across all Qt applications with clean sidebar gutter suppression in Dolphin.
+  - Slim 12px scrollbar gutters across all Qt applications (the handle widens 2px on hover) with clean sidebar gutter suppression in Dolphin.
 - **Plasma 6 Desktop Theme & Popups**: Breeze's 6px panel and dialog frames, a 14px popup frame (`widgets/background`), and high-contrast widget styling. Kirigami-owned popup/menu corner radii remain KDE-controlled.
 - **20 Palette-Matched Abstract Wallpapers**: High-definition, text-free abstract wallpapers for all 5 variants across 16:9 Full HD (`1920x1080`), 32:9 Dual-FHD (`3840x1080`), 32:9 Dual-QHD (`5120x1440`), and 16:9 4K UHD (`3840x2160`).
 - **Rigorous Contrast & Accessibility Standards**: All variants enforce WCAG AA text contrast floors (minimum 4.66:1) and strong UI element contrast (minimum 3.0:1) verified via automated testing.
@@ -89,7 +89,7 @@ What `make check` asserts:
 - **Button Palette Audit**: Proves all 5 buttons and 8 interaction states match each variant's color scheme (`tools/decoration-probe/check-buttons.py`).
 - **Package Integrity & Contrast**: Confirms byte-identical palette copies across packages and verifies that all 64 text/surface pairs meet or exceed the 4.66:1 contrast floor (`tools/theme-audit/check-theme.py`).
 - **Wallpapers Verification**: Validates file presence, exact target dimensions, and PNG optimization (`tools/wallpapers/build-wallpapers.py --check`).
-- **Qt Style Probe**: Offscreen Qt probe rendering test widgets through the built plugin and asserting shared 10px control / 15px popup tapers, hover and 1px focus outlines, on-pill label contrast for tabs, the tonal checked tool button with its icon at 3:1, tab idle/hover steps, the inset menu separator, split-ink meter labels at 0% and partial fill, and 12px scrollbar gutters (`tools/style-probe/check-style.py`).
+- **Qt Style Probe**: Offscreen Qt probe rendering test widgets through the built plugin and asserting shared 10px control / 15px popup tapers, hover and 1px focus outlines, on-pill label contrast for tabs, the tonal checked tool button with its icon at 3:1, tab idle/hover steps, the inset menu separator, split-ink meter labels at 0% and partial fill, 12px scrollbar gutters with a hover-widening handle, keyboard-only focus rings and 120 ms state fades (`tools/style-probe/check-style.py`).
 - **Shipped Frame Geometry**: Reads the top-left corner path of the panel, dialog and popup frames in every variant and asserts 6px / 6px / 14px, so the artwork cannot drift from the documentation.
 - **Colour Maths**: Unit checks for blending, contrast and palette-group selection, including the out-of-range inputs the image probe cannot reach (`tools/style-probe/check-math.cpp`).
 - **Look-and-Feel Packages**: Installs each of the five packages into a temporary `XDG_DATA_HOME` with `kpackagetool6`; the check prints an explicit skip when the tool is unavailable.

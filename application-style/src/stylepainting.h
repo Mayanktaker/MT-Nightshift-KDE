@@ -91,6 +91,13 @@ constexpr qreal kMenuSeparatorInset = 8.0;
 // handle never fills, so a 12px gutter keeps the same handle, hover states and
 // drag length while reading considerably slimmer.
 constexpr int kSlimScrollBarExtent = 12;
+// Handle margins inside the 12px gutter: 2px each side at rest, 1px on hover,
+// so the handle widens by exactly 2px and stays centred as it does.
+constexpr qreal kScrollBarRestInset = 2.0;
+constexpr qreal kScrollBarHoverInset = 1.0;
+// Handle tone at rest and under the pointer, as a share of the ink-ward mix.
+constexpr qreal kScrollBarContrast = 0.22;
+constexpr qreal kScrollBarHoverContrast = 0.34;
 // Corner radius Dolphin hardcodes for its compact status card
 // ("drawRoundedRect(opt.rect, 5, 5)" in DolphinStatusBar::paintEvent); the card
 // frame must follow it or the border squares off the rounded fill.
@@ -110,9 +117,9 @@ QRectF hairlineRect(QPainter *painter, const QRect &rect);
 void paintSurface(QPainter *painter, const QRectF &rect, qreal radius, qreal outlineWidth,
                   const QColor &fill, const QColor &outline);
 void fillSurface(QPainter *painter, const QRectF &rect, qreal radius, const QColor &fill);
-bool fieldContainerFocused(const QStyleOption *option, const QWidget *widget);
 void paintFieldSurface(QPainter *painter, const QRectF &rect, const QColor &fill, bool focused,
-                       bool hovered, const QPalette &palette, QPalette::ColorGroup group);
+                       bool hovered, const QPalette &palette, QPalette::ColorGroup group,
+                       const QWidget *widget = nullptr);
 void paintStatusCardFrame(const QStyleOption *option, QPainter *painter);
 void paintChevron(QPainter *painter, const QRectF &rect, const QColor &color, bool up);
 void paintPlusGlyph(QPainter *painter, const QRectF &rect, const QColor &color, bool plus);

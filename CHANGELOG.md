@@ -4,7 +4,7 @@ User-visible changes to the MT Nightshift theme set. The full history is in
 `git log`; this file records what someone installing or updating the theme
 needs to know.
 
-## Unreleased
+## 1.7.1
 
 ### Fixed
 
@@ -28,6 +28,21 @@ needs to know.
   The Places-sidebar and dock-separator handling gate on the executable name
   (`dolphin`), so an unrelated program that merely renames itself can no longer
   trigger them.
+
+### Changed
+
+- **State changes fade instead of snapping.** Hover outlines, focus rings and
+  pill selections blend over 120 ms, and are instant when the platform reports no
+  widget animation.
+- **Scroll-bar handles widen 2px under the pointer.** The 12px gutter is
+  unchanged, so layout never moves; only the handle's margin closes.
+
+### Added
+
+- **The focus ring follows the input device.** A control clicked with the mouse
+  no longer keeps a keyboard focus ring; one reached by Tab or a shortcut does.
+  The style tracks the last device that moved focus through one application-wide
+  event filter.
 
 ### Documentation
 
