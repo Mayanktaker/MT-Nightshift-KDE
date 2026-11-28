@@ -13,9 +13,9 @@ A modern, sculptured evolution of KDE Breeze for KDE Plasma 6. Built around **Ni
 ## Features
 
 - **5 Hand-Crafted Variants**: Seamlessly switch between Nightshift (OLED carbon), Dayshift (crisp light), Nord Night (Polar Night slate), Nord Day (Snow Storm), and One Dark Pro (vibrant dark).
-- **10px Rounded Window Decorations**: Aurorae theme generated with clean 10px rounded corners that match the control radius, continuous shadow envelopes, and 5 distinct window title bar buttons (close, minimize, maximize, keep-above, help) color-matched to each look.
+- **10px Rounded Window Decorations**: Aurorae theme generated with clean 10px rounded corners that match the control radius, continuous shadow envelopes, and 5 distinct window title bar buttons (close, minimize, maximize, restore, menu) color-matched to each look.
 - **C++ Qt Widgets Style Plugin (`MTNightshift`)**:
-  - Shared 10px maximum radius for Qt control and interaction surfaces, including fields, buttons, tabs, indicators, menu rows, item hovers **and the outer window corners**; QMenu popup corners stay 15px as the popup tier.
+  - Shared 10px maximum radius for Qt control and interaction surfaces, including fields, buttons, tabs, indicators, menu rows and item hovers; QMenu popup corners stay 15px as the popup tier and the outer window corners are the Aurorae decoration above.
   - Rounded list and sidebar delegate backgrounds in QQC2 Desktop Style applications, including Discover, through `PE_PanelItemViewRow` and `CE_ItemViewItem`.
   - Borderless, rounded path bar in Dolphin (`KUrlNavigator`) with focus ring.
   - Slim 12px scrollbar gutters across all Qt applications with clean sidebar gutter suppression in Dolphin.
@@ -144,7 +144,8 @@ Release package archives are accompanied by `dist/SHA256SUMS`; verify both the a
 │   ├── theme-audit/         # Contrast and package metadata auditor
 │   └── wallpapers/          # Wallpaper build and verification tooling
 ├── upstream/                # Upstream KDE Breeze 6.8.2 reference baseline
-└── Wallpapers/              # 20 palette-matched wallpapers and lossless sources
+├── LICENSES/                # Upstream licence texts (LGPL-2.0, MIT)
+└── Wallpapers/              # 20 palette-matched wallpapers and JPEG source masters
 ```
 
 ---

@@ -75,6 +75,24 @@ QPalette::ColorGroup colorGroup(const QStyleOption *option)
         ? QPalette::Active : QPalette::Inactive;
 }
 
+// Device pixel ratio of the painter's target, defaulting to 1 when unknown.
+qreal deviceScale(QPainter *painter)
+{
+    const qreal dpr = painter && painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+    return dpr > 0.0 ? dpr : 1.0;
+}
+
+// Rect inset to the centre line of a 1px hairline. At 1x this is the classic
+// half-pixel inset. Above 1x a 1-logical-pixel pen is thicker than one device
+// pixel, so the centre is placed half a *device* pixel in from the edge; the
+// stroke then covers whole device pixels and stays crisp instead of smearing.
+QRectF hairlineRect(QPainter *painter, const QRect &rect)
+{
+    const qreal dpr = deviceScale(painter);
+    const qreal offset = 0.5 / dpr;
+    return QRectF(rect).adjusted(offset, offset, -offset, -offset);
+}
+
 // Fills a rounded Sculpted surface and keeps its state outline inside the rect.
 void paintSurface(QPainter *painter, const QRectF &rect, qreal radius, qreal outlineWidth,
                   const QColor &fill, const QColor &outline)
@@ -105,6 +123,18 @@ void fillSurface(QPainter *painter, const QRectF &rect, qreal radius, const QCol
     painter->restore();
 }
 
+// Horizontal inset reserved inside a push button for its label, icons and menu
+// arrow. It scales with the control radius and is clamped so a small button keeps
+// a usable label area; sizeHint reserves the same value or long text clips.
+int pushButtonLabelInset(const QStyleOption *option)
+{
+    if (!option) {
+        return 0;
+    }
+    const qreal radius = qMin(kControlRadius, qMin(option->rect.width(), option->rect.height()) / 2.0);
+    return qMin(qRound(radius / 2.0), qMin(option->rect.width(), option->rect.height()) / 4);
+}
+
 // True when a combo box or spin box reads as focused: either the container holds
 // focus, or the widget in its focus chain does — editable containers put focus
 // on their embedded editor, so the option state alone would miss it.
@@ -128,16 +158,10 @@ void paintFieldSurface(QPainter *painter, const QRectF &rect, const QColor &fill
                        bool hovered, const QPalette &palette, QPalette::ColorGroup group)
 {
     const qreal radius = qMin(kControlRadius, qMin(rect.width(), rect.height()) / 2.0);
-    if (focused) {
-        const QColor ring = readableAccent(palette.color(group, QPalette::Highlight), fill, kFocusContrast);
-        paintSurface(painter, rect, radius, kFocusOutlineWidth, fill, ring);
-        return;
-    }
-    if (hovered) {
-        const QColor outline = quietAccent(palette.color(group, QPalette::Highlight), fill);
-        paintSurface(painter, rect, radius, kOutlineWidth, fill, outline);
-        return;
-    }
+    // Disabled wins over every interaction cue: a cached `underMouse()` or a
+    // stale focus flag on a disabled field must not draw a hover ring it cannot
+    // honour. This branch therefore comes before focused/hovered, matching the
+    // order the indicator and tool button already use.
     if (group == QPalette::Disabled) {
         // A disabled field keeps its shape: one tone step for the whole family
         // (Base-tone and Button-tone disabled fields otherwise vanish or go
@@ -149,6 +173,16 @@ void paintFieldSurface(QPainter *painter, const QRectF &rect, const QColor &fill
         const QColor outline = blend(lifted, palette.color(QPalette::Disabled, QPalette::WindowText),
                                      kDisabledOutlineContrast);
         paintSurface(painter, rect, radius, kOutlineWidth, lifted, outline);
+        return;
+    }
+    if (focused) {
+        const QColor ring = readableAccent(palette.color(group, QPalette::Highlight), fill, kFocusContrast);
+        paintSurface(painter, rect, radius, kFocusOutlineWidth, fill, ring);
+        return;
+    }
+    if (hovered) {
+        const QColor outline = quietAccent(palette.color(group, QPalette::Highlight), fill);
+        paintSurface(painter, rect, radius, kOutlineWidth, fill, outline);
         return;
     }
     fillSurface(painter, rect, radius, fill);
@@ -165,7 +199,7 @@ void paintStatusCardFrame(const QStyleOption *option, QPainter *painter)
     const QColor line = blend(fill, option->palette.color(QPalette::WindowText), kFrameContrast);
     painter->setPen(QPen(line, kOutlineWidth));
     painter->setBrush(Qt::NoBrush);
-    painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), kStatusCardRadius,
+    painter->drawRoundedRect(hairlineRect(painter, option->rect), kStatusCardRadius,
                              kStatusCardRadius);
     painter->restore();
 }
@@ -236,22 +270,28 @@ void paintMark(QPainter *painter, const QRectF &rect, const QColor &color, bool 
 QColor stateFill(const QStyleOption *option)
 {
     const QPalette &palette = option->palette;
-    const QColor windowTone = palette.color(QPalette::Window);
+    const QPalette::ColorGroup group = colorGroup(option);
+    const QColor windowTone = palette.color(group, QPalette::Window);
+    // A disabled row must not wear an enabled pill: the same faint step as an
+    // inactive selection keeps it legible without claiming it can be acted on.
+    if (group == QPalette::Disabled) {
+        return blend(windowTone, palette.color(group, QPalette::WindowText), kItemInactiveContrast);
+    }
     if (!option->state.testFlag(QStyle::State_Selected)) {
-        return blend(windowTone, palette.color(QPalette::WindowText), kItemHoverContrast);
+        return blend(windowTone, palette.color(group, QPalette::WindowText), kItemHoverContrast);
     }
     if (usesAccentFill(option)) {
         return palette.color(QPalette::Active, QPalette::Highlight);
     }
-    return blend(windowTone, palette.color(QPalette::WindowText), kItemInactiveContrast);
+    return blend(windowTone, palette.color(group, QPalette::WindowText), kItemInactiveContrast);
 }
 
 // True when a selected surface takes the accent fill rather than the muted grey
 // one. Callers that recolour ink for a pill must ask this, not State_Selected, or
-// the label can end up on a fill it was never chosen for.
+// the label can end up on a fill it was never chosen for. It is defined through
+// colorGroup() so the fill and the ink can never disagree on one option.
 bool usesAccentFill(const QStyleOption *option)
 {
-    return option->state.testFlag(QStyle::State_Active)
-        || option->palette.currentColorGroup() == QPalette::Active;
+    return colorGroup(option) == QPalette::Active;
 }
 } // namespace mtstyle

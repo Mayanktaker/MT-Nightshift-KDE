@@ -22,8 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and verify the archives
-        run: make package
+      - name: Audit the theme and build the archives
+        # `make package` proves the archives but not the palette, contrast floors
+        # or cross-package metadata; run that audit here so a tagged release is
+        # held to the same gate as CI instead of only the packaging checks.
+        run: |
+          python3 tools/theme-audit/check-theme.py
+          make package
 
       - name: Publish the release assets
         uses: softprops/action-gh-release@v2

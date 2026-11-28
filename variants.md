@@ -41,7 +41,7 @@ One Dark Pro is a dark, blue-accented look carried over from Binaryify's
 [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) (MIT, Copyright (c)
 2013-2022 Binaryify). It is a new palette on the same generated geometry and the
 same palette-driven `MTNightshift` plugin — no new artwork construction, no new
-plugin and no light counterpart. All four packages report 1.6.0:
+plugin and no light counterpart. All four packages report 1.7.0:
 `color-schemes/MT-One-Dark-Pro.colors`, `themes/mt-one-dark-pro/`
 (Plasma Style), `themes/mt-one-dark-pro-global/` (Look-and-Feel
 `com.mayanktaker.mt-one-dark-pro.desktop`) and

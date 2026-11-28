@@ -10,6 +10,7 @@
 #include <QAbstractScrollArea>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QFileInfo>
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QMetaObject>
@@ -93,12 +94,22 @@ bool isStatusCard(const QWidget *widget)
     return widget && matchesClassName(widget->metaObject()->className(), kStatusCardClassName);
 }
 
+// True when the running binary is Dolphin itself. The executable name is the
+// identity signal: applicationName() defaults to it but can be overridden, and a
+// kpart host still runs the dolphin binary, so this admits both while rejecting
+// an unrelated program that merely set its application name to "dolphin".
+bool isDolphinProcess()
+{
+    return QFileInfo(QCoreApplication::applicationFilePath()).fileName()
+        == kDolphinApplicationName;
+}
+
 // True when the view is Dolphin's own Places sidebar: the process must be
 // Dolphin, the view must inherit the public KFilePlacesView, and a view hosted
 // in a dialog (Dolphin's own file dialog) keeps its scroll bar.
 bool isDolphinPlacesView(const QWidget *view)
 {
-    if (!view || QCoreApplication::applicationName() != kDolphinApplicationName) {
+    if (!view || !isDolphinProcess()) {
         return false;
     }
     // Walk the inheritance chain so a Dolphin wrapper class still matches.
@@ -132,7 +143,7 @@ bool isDolphinPlacesScrollBar(const QWidget *widget)
 // dialog, keeps Breeze's separator line.
 bool isDolphinShellWindow(const QWidget *widget)
 {
-    if (!widget || QCoreApplication::applicationName() != kDolphinApplicationName) {
+    if (!widget || !isDolphinProcess()) {
         return false;
     }
     const auto *mainWindow = qobject_cast<const QMainWindow *>(widget);

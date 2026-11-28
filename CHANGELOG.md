@@ -8,18 +8,47 @@ needs to know.
 
 ### Fixed
 
+- **A disabled row or field could look enabled.** A disabled item view row that
+  was still selected painted the full accent pill, and a disabled field with a
+  stale hover flag drew a hover ring. Both now take their muted tone: the pill
+  follows the Disabled palette group, and a disabled field short-circuits to the
+  disabled tones before any focus or hover cue. A check box or radio chip that is
+  both disabled and marked now steps toward the page tone instead of the
+  near-black disabled Base, so it no longer lands on an arbitrary mid-grey.
+- **A right-to-left progress or capacity meter filled from the wrong side.** The
+  fill and its split ink now grow from the right edge under a right-to-left
+  layout. A determinate bar whose minimum and maximum are both zero keeps the
+  rounded pill instead of falling back to Breeze.
+- **The 1px hairlines now stay crisp above 1x.** The half-pixel inset is placed
+  half a *device* pixel from the edge, so at 1.25x and 1.5x the line covers whole
+  device pixels rather than smearing over two; the probe renders at 2x to hold it.
+- **Long push-button labels could clip.** The label inset is now one shared value
+  that `sizeFromContents` reserves, so a button grows to fit its text.
+- **The Dolphin-only rules now check the binary, not just an overridable name.**
+  The Places-sidebar and dock-separator handling gate on the executable name
+  (`dolphin`), so an unrelated program that merely renames itself can no longer
+  trigger them.
+
+### Documentation
+
+- The interior hairline strength comes from the decoration's `frame_line_contrast`
+  token (Breeze's stock `frameContrast` of 0.2 versus the suite's 0.06), not from
+  a value the Qt style reads; the earlier wording said otherwise.
+
+## 1.7.0
+
+### Fixed
+
 - **Hover and focus rings were the same colour on four of the five variants.**
   Both derived from the accent with only a contrast target, so when the accent
   already cleared the focus target the two rings became identical and a hovered
   field was indistinguishable from a focused one. The hover cue is now the accent
   pulled toward the surface before its floor is applied, and the probe asserts the
   two rings differ.
-- **Interior hairlines were drawn three times too strong.** The style used the
-  stock Breeze `frameContrast` of 0.2 while the suite ships 0.05, so app menus,
-  tooltips, status strips and button rims carried a harder border than Plasma's
-  own seams — the opposite of the documented "whispers rather than borders".
-
-## 1.7.0
+- **Interior hairlines were drawn too strong.** Menus, tooltips, status strips and
+  button rims carried a harder border than Plasma's own seams, the opposite of the
+  documented "whispers rather than borders"; they now follow the shipped
+  `frame_line_contrast` of 0.06.
 
 ### Changed
 

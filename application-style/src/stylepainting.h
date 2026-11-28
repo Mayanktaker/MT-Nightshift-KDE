@@ -10,6 +10,7 @@
 #include <QColor>
 #include <QPalette>
 #include <QPainter>
+#include <QRect>
 #include <QRectF>
 #include <QStyle>
 #include <QStyleOption>
@@ -101,6 +102,11 @@ QColor readableAccent(const QColor &accent, const QColor &surface, qreal target)
 // Quiet variant of the accent for hover cues, guaranteed dimmer than a focus ring.
 QColor quietAccent(const QColor &accent, const QColor &surface);
 QPalette::ColorGroup colorGroup(const QStyleOption *option);
+// Label inset a push button must reserve on each side; sizeHint and the label
+// rect both call this so a long label never clips against the rounded corner.
+int pushButtonLabelInset(const QStyleOption *option);
+// Rect inset to a device-snapped 1px hairline, crisp at any device pixel ratio.
+QRectF hairlineRect(QPainter *painter, const QRect &rect);
 void paintSurface(QPainter *painter, const QRectF &rect, qreal radius, qreal outlineWidth,
                   const QColor &fill, const QColor &outline);
 void fillSurface(QPainter *painter, const QRectF &rect, qreal radius, const QColor &fill);

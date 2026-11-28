@@ -38,6 +38,10 @@ add_library(mtnightshiftstyle MODULE
 
 target_link_libraries(mtnightshiftstyle PRIVATE Qt6::Widgets)
 
+# Warnings are errors of attention, not of policy: on for every build so a dead
+# statement or a format bug is caught at compile time rather than shipped.
+target_compile_options(mtnightshiftstyle PRIVATE -Wall -Wextra -Wpedantic)
+
 # Qt style plugins are loaded by metadata, not by library name.
 set_target_properties(mtnightshiftstyle PROPERTIES PREFIX "")
 

@@ -78,7 +78,7 @@ bool MTNightshiftStyle::paintToolButton(const QStyleOption *option, QPainter *pa
     } else {
         fill = blend(windowTone, palette.color(group, QPalette::WindowText), kItemHoverContrast);
     }
-    const QRectF rect = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRectF rect = hairlineRect(painter, option->rect);
     const qreal radius = qMin(kControlRadius, qMin(rect.width(), rect.height()) / 2.0);
     if (focused) {
         // The same 1px accent ring every other control gets, so keyboard focus is
@@ -91,8 +91,6 @@ bool MTNightshiftStyle::paintToolButton(const QStyleOption *option, QPainter *pa
     }
     return true;
 }
-
-// Rounds a tab surface while leaving its label and icon to Breeze.
 
 // Rounds a tab surface while leaving its label and icon to Breeze.
 bool MTNightshiftStyle::paintTabShape(const QStyleOption *option, QPainter *painter) const
@@ -114,13 +112,11 @@ bool MTNightshiftStyle::paintTabShape(const QStyleOption *option, QPainter *pain
         fill = blend(palette.color(QPalette::Window), palette.color(QPalette::WindowText),
                      hovered ? kTabHoverContrast : kTabIdleContrast);
     }
-    const QRectF rect = QRectF(tab->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRectF rect = hairlineRect(painter, tab->rect);
     const qreal radius = qMin(kControlRadius, rect.height() / 2.0);
     fillSurface(painter, rect, radius, fill);
     return true;
 }
-
-// Paints the hover/selection pill for one menu item, in the item-view tone.
 
 // Paints the hover/selection pill for one menu item, in the item-view tone.
 bool MTNightshiftStyle::paintMenuPill(const QStyleOption *option, QPainter *painter) const
@@ -160,7 +156,8 @@ bool MTNightshiftStyle::paintMenuSeparator(const QStyleOptionMenuItem *item, QPa
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, false);
     painter->setPen(QPen(line, 1.0));
-    const qreal y = std::floor(item->rect.center().y()) + 0.5;
+    const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+    const qreal y = (qFloor(item->rect.center().y() * dpr) + 0.5) / (dpr > 0.0 ? dpr : 1.0);
     painter->drawLine(QPointF(item->rect.left() + inset, y),
                       QPointF(item->rect.right() - inset, y));
     painter->restore();
@@ -177,12 +174,10 @@ bool MTNightshiftStyle::paintMenuPanel(const QStyleOption *option, QPainter *pai
     const QPalette::ColorGroup group = colorGroup(option);
     const QColor fill = palette.color(group, QPalette::Window);
     const QColor outline = blend(fill, palette.color(group, QPalette::WindowText), kFrameContrast);
-    const QRectF rect = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRectF rect = hairlineRect(painter, option->rect);
     paintSurface(painter, rect, kPopupRadius, kOutlineWidth, fill, outline);
     return true;
 }
-
-// The panel's hairline is the menu edge; Breeze's square frame would undo its corners.
 
 // The panel's hairline is the menu edge; Breeze's square frame would undo its corners.
 bool MTNightshiftStyle::paintMenuFrame(const QStyleOption *option, QPainter *painter) const
@@ -232,8 +227,8 @@ bool MTNightshiftStyle::paintPushButton(const QStyleOption *option, QPainter *pa
     }
     // Keep labels, icons and menu arrows clear of the rounded corners.
     QStyleOptionButton label(*button);
-    const int inset = qMin(qMax(4, qRound(radius / 2.0)), qMin(button->rect.width(), button->rect.height()) / 4);
-    label.rect = button->rect.adjusted(inset, 0, -inset, 0);
+    label.rect = button->rect.adjusted(pushButtonLabelInset(button), 0,
+                                       -pushButtonLabelInset(button), 0);
     if (enabled && active) {
         label.palette.setColor(QPalette::ButtonText,
                                palette.color(group, QPalette::HighlightedText));
@@ -247,9 +242,12 @@ bool MTNightshiftStyle::paintPushButton(const QStyleOption *option, QPainter *pa
 // Paints a determinate progress meter as a rounded pill; false for busy or
 // vertical bars, whose animation and layout stay with Breeze.
 bool MTNightshiftStyle::paintProgressBar(const QStyleOptionProgressBar *option, QPainter *painter,
-                                         const QWidget *widget) const
+                                         const QWidget * /*widget*/) const
 {
-    if (!option || !painter || option->maximum == 0
+    // Qt's own busy test, not `maximum == 0`: a legitimate min=max=0 bar is
+    // determinate and must keep the pill, while a busy bar (0..0) is left alone.
+    if (!option || !painter
+        || (option->minimum == 0 && option->maximum == 0)
         || !option->state.testFlag(QStyle::State_Horizontal)) {
         return false;
     }
@@ -263,10 +261,15 @@ bool MTNightshiftStyle::paintProgressBar(const QStyleOptionProgressBar *option, 
                                 palette.color(group, QPalette::Base), 0.5);
     fillSurface(painter, rect, radius, groove);
     const qreal span = option->maximum - option->minimum;
-    const qreal done = qBound<qreal>((option->progress - option->minimum) / span, 0.0, 1.0);
+    const qreal done = span > 0.0
+        ? qBound<qreal>((option->progress - option->minimum) / span, 0.0, 1.0) : 1.0;
     QRectF fillRect;
     if (done > 0.0) {
-        fillRect = rect.adjusted(0, 0, -rect.width() * (1.0 - done), 0);
+        // The fill grows from the reading edge: left in LTR, right in RTL.
+        const qreal grown = rect.width() * (1.0 - done);
+        fillRect = option->direction == Qt::RightToLeft
+            ? rect.adjusted(grown, 0, 0, 0)
+            : rect.adjusted(0, 0, -grown, 0);
         const qreal fillRadius = qMin(qMin(kControlRadius, fillRect.height() / 4.0),
                                       fillRect.width() / 2.0);
         fillSurface(painter, fillRect, fillRadius, palette.color(group, QPalette::Highlight));

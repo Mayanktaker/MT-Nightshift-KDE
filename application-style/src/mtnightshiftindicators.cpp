@@ -57,7 +57,9 @@ void MTNightshiftStyle::paintIndicator(const QStyleOption *option, QPainter *pai
     // An indicator is a control surface, not a text well: the Button tone keeps
     // it on the same layer as the fields it sits beside.
     QColor fill = palette.color(group, QPalette::Button);
-    QColor outline = blend(fill, palette.color(QPalette::Active, QPalette::WindowText),
+    // The resting hairline belongs to the chip's own group: mixing Active ink
+    // into a disabled chip made its edge brighter than its fill.
+    QColor outline = blend(fill, palette.color(group, QPalette::WindowText),
                            kIndicatorOutlineContrast);
     if (!enabled) {
         // A disabled chip steps halfway back to the page rather than lifting
@@ -72,7 +74,11 @@ void MTNightshiftStyle::paintIndicator(const QStyleOption *option, QPainter *pai
         fill = palette.color(group, QPalette::Highlight);
         outline = fill;
         if (!enabled) {
-            fill = outline = blend(fill, palette.color(group, QPalette::Base), kDisabledMute);
+            // Step toward the enabled page, not the disabled Base: on a dark
+            // scheme Base is near-black, which left the marked chip an
+            // arbitrary mid-grey instead of a muted accent.
+            fill = outline = blend(fill, palette.color(QPalette::Active, QPalette::Window),
+                                   kDisabledMute);
         }
     } else if (focused) {
         // Keyboard focus lives on the chip, not in a capsule around the label.

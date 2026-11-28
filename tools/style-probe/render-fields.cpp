@@ -383,6 +383,22 @@ int main(int argc, char **argv)
     meterRender(55, true, QStringLiteral("progress-text"));
     meterRender(0, true, QStringLiteral("progress-text-zero"));
 
+    // Right-to-left meter: the fill must grow from the right edge, so a 30% bar
+    // shows its accent on the right third and the groove on the left.
+    saveRendered(QSize(160, 12), QStringLiteral("capacity-meter-rtl"), outdir,
+                 QStringLiteral("capacity-meter-rtl"), [&](QPainter *p) {
+        QStyleOptionProgressBar option;
+        option.initFrom(&statusCard);
+        option.rect = QRect(0, 0, 160, 12);
+        option.minimum = 0;
+        option.maximum = 100;
+        option.progress = 30;
+        option.textVisible = false;
+        option.direction = Qt::RightToLeft;
+        option.state |= QStyle::State_Enabled | QStyle::State_Horizontal;
+        app.style()->drawControl(QStyle::CE_ProgressBar, &option, p, &statusCard);
+    });
+
     // Boxed item-view frame (Kate's sessions list): must render as a dimmed
     // rounded hairline, not Breeze's blue square outline.
     QListView framedList;
@@ -402,6 +418,25 @@ int main(int argc, char **argv)
         option.state |= QStyle::State_Enabled;
         app.style()->drawControl(QStyle::CE_ShapedFrame, &option, p, &framedList);
     });
+
+    // Device-pixel-ratio probe: the same frame hairline on a 2x canvas. A
+    // crisp stroke covers exactly one device pixel per side; an unsnapped
+    // half-logical offset would spread it over two and read as 0.5 alpha.
+    {
+        QImage canvas(QSize(220, 200) * 2, QImage::Format_ARGB32);
+        canvas.setDevicePixelRatio(2.0);
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        QStyleOptionFrame option;
+        option.initFrom(&framedList);
+        option.rect = framedList.rect();
+        option.frameShape = QFrame::StyledPanel;
+        option.lineWidth = 1;
+        option.state |= QStyle::State_Enabled;
+        app.style()->drawControl(QStyle::CE_ShapedFrame, &option, &painter, &framedList);
+        painter.end();
+        canvas.save(QStringLiteral("%1/frame-dpr2.png").arg(outdir));
+    }
 
     // Item-view pills: a real list with a selection, plus the primitive with
     // forced hover and inactive-selection states.
@@ -431,6 +466,27 @@ int main(int argc, char **argv)
     pillRender(QStyle::State_Selected, QStringLiteral("item-selected-palette-active"));
     pillRender(QStyle::State_Selected, QStringLiteral("item-selected-inactive"), QPalette::Inactive);
 
+    // Disabled rows: a disabled hover keeps the base treatment (no pill), and a
+    // disabled selection must take the muted fill, never the accent one.
+    saveRendered(QSize(220, 30), QStringLiteral("item-disabled-hover"), outdir,
+                 QStringLiteral("item-disabled-hover"), [&](QPainter *p) {
+        QStyleOptionViewItem option;
+        option.initFrom(&listView);
+        option.rect = QRect(0, 0, 220, 30);
+        option.state = QStyle::State_MouseOver | QStyle::State_Active;
+        option.palette.setCurrentColorGroup(QPalette::Disabled);
+        app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &option, p, &listView);
+    });
+    saveRendered(QSize(220, 30), QStringLiteral("item-disabled-selected"), outdir,
+                 QStringLiteral("item-disabled-selected"), [&](QPainter *p) {
+        QStyleOptionViewItem option;
+        option.initFrom(&listView);
+        option.rect = QRect(0, 0, 220, 30);
+        option.state = QStyle::State_Selected | QStyle::State_Active;
+        option.palette.setCurrentColorGroup(QPalette::Disabled);
+        app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &option, p, &listView);
+    });
+
     // QQC2 Desktop Style routes QML rows through PE_PanelItemViewRow.
     const auto rowRender = [&](QStyle::State state, const QString &name) {
         saveRendered(QSize(220, 30), name, outdir, name, [&](QPainter *p) {
@@ -453,6 +509,19 @@ int main(int argc, char **argv)
         option.rect = QRect(0, 0, 220, 30);
         option.state |= QStyle::State_Enabled | QStyle::State_MouseOver;
         option.palette.setCurrentColorGroup(QPalette::Active);
+        app.style()->drawControl(QStyle::CE_ItemViewItem, &option, p, &listView);
+    });
+
+    // Disabled item content: a disabled selection must draw its ink on the
+    // muted fill, not the accent pill's on-pill colour.
+    saveRendered(QSize(220, 30), QStringLiteral("item-ce-disabled-selected"), outdir,
+                 QStringLiteral("item-ce-disabled-selected"), [&](QPainter *p) {
+        QStyleOptionViewItem option;
+        option.initFrom(&listView);
+        option.rect = QRect(0, 0, 220, 30);
+        option.state |= QStyle::State_Enabled | QStyle::State_Selected;
+        option.state &= ~QStyle::State_Enabled;
+        option.palette.setCurrentColorGroup(QPalette::Disabled);
         app.style()->drawControl(QStyle::CE_ItemViewItem, &option, p, &listView);
     });
 

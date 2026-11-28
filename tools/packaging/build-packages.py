@@ -35,7 +35,18 @@ def suite_version() -> str:
             versions.add(found.group(1))
     if len(versions) != 1:
         raise SystemExit("package versions disagree: %s" % ", ".join(sorted(versions)))
-    return versions.pop()
+    version = versions.pop()
+    # The Qt style project carries its own version, and the theme audit is the
+    # only other place that reads it. Cross-checking it here means a release cut
+    # through this script cannot ship a plugin whose version drifted.
+    cmake = (ROOT / "application-style" / "CMakeLists.txt").read_text()
+    found = re.search(r"project\(\s*mtnightshiftstyle\s+VERSION\s+([0-9][0-9.]*)", cmake)
+    if not found:
+        raise SystemExit("application-style/CMakeLists.txt: project() VERSION missing")
+    if found.group(1) != version:
+        raise SystemExit(
+            "Qt style version %s disagrees with the packages' %s" % (found.group(1), version))
+    return version
 
 
 VERSION = suite_version()

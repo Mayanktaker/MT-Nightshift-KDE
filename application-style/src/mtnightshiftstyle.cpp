@@ -41,6 +41,17 @@
 
 using namespace mtstyle;
 
+namespace
+{
+// The element id handed out for KDE's CE_CapacityBar. It is deterministic, so the
+// hand-out in styleHint and the comparison in drawControl both compute it rather
+// than sharing mutable state on a process-wide style.
+int ownCapacityBarElement()
+{
+    return static_cast<int>(QStyle::CE_CustomBase) + 1;
+}
+} // namespace
+
 // Builds the style on the installed Breeze style, or the native style when absent.
 MTNightshiftStyle::MTNightshiftStyle() : QProxyStyle(QStyleFactory::create(QStringLiteral("Breeze"))) {}
 
@@ -57,7 +68,7 @@ void MTNightshiftStyle::drawPrimitive(PrimitiveElement element, const QStyleOpti
         const auto group = colorGroup(option);
         const QColor fill = palette.color(group, QPalette::Window);
         const QColor line = blend(fill, palette.color(group, QPalette::WindowText), kFrameContrast);
-        const QRectF rect = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+        const QRectF rect = hairlineRect(painter, option->rect);
         const qreal radius = qMin(kControlRadius, rect.height() / 2.0);
         paintSurface(painter, rect, radius, kOutlineWidth, fill, line);
         return;
@@ -130,7 +141,7 @@ void MTNightshiftStyle::drawPrimitive(PrimitiveElement element, const QStyleOpti
         if (option && painter) {
             const QPalette &tipPalette = option->palette;
             const QPalette::ColorGroup tipGroup = colorGroup(option);
-            const QRectF tipRect = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+            const QRectF tipRect = hairlineRect(painter, option->rect);
             const QColor tipFill = tipPalette.color(tipGroup, QPalette::ToolTipBase);
             const QColor tipLine = blend(tipFill, tipPalette.color(tipGroup, QPalette::ToolTipText),
                                          kFrameContrast);
@@ -151,9 +162,6 @@ void MTNightshiftStyle::drawPrimitive(PrimitiveElement element, const QStyleOpti
     QProxyStyle::drawPrimitive(element, option, painter, widget);
 }
 
-// Paints a determinate progress meter as a rounded pill; false for busy or
-// vertical bars, whose animation and layout stay with Breeze.
-
 // KDE's custom-element protocol: the widget temporarily carries the element name
 // in its objectName and queries 0xff000001; remember the id Breeze assigns to
 // CE_CapacityBar so its draws can be taken over in drawControl.
@@ -161,19 +169,15 @@ int MTNightshiftStyle::styleHint(StyleHint hint, const QStyleOption *option,
                                  const QWidget *widget, QStyleHintReturn *hintReturn) const
 {
     constexpr StyleHint kKdeCustomStyleElement = static_cast<StyleHint>(0xff000001);
-    constexpr int kOwnCapacityBarElement = static_cast<int>(QStyle::CE_CustomBase) + 1;
     if (hint == kKdeCustomStyleElement && widget
         && widget->objectName() == QLatin1StringView("CE_CapacityBar")) {
         // Neither Qt nor Breeze supports CE_CapacityBar here — Breeze leaves the
         // query unanswered, so KCapacityBar falls back to its near-black
         // QPainter shape. Hand out our own element id and paint the pill.
-        m_capacityBarElement = kOwnCapacityBarElement;
-        return kOwnCapacityBarElement;
+        return ownCapacityBarElement();
     }
     return QProxyStyle::styleHint(hint, option, widget, hintReturn);
 }
-
-// Draws our own push buttons, delegating every other control element.
 
 // Draws our own push buttons, delegating every other control element.
 void MTNightshiftStyle::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
@@ -253,7 +257,8 @@ void MTNightshiftStyle::drawControl(ControlElement element, const QStyleOption *
             return;
         }
     }
-    if (element == m_capacityBarElement || element == CE_ProgressBar) {
+    if (element == CE_ProgressBar
+        || static_cast<int>(element) == ownCapacityBarElement()) {
         const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(option);
         if (bar && paintProgressBar(bar, painter, widget)) {
             return;
@@ -261,8 +266,6 @@ void MTNightshiftStyle::drawControl(ControlElement element, const QStyleOption *
     }
     QProxyStyle::drawControl(element, option, painter, widget);
 }
-
-// Draws our own combo boxes and spin boxes, delegating every other complex control.
 
 // Draws our own combo boxes and spin boxes, delegating every other complex control.
 void MTNightshiftStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex *option,
@@ -282,8 +285,6 @@ void MTNightshiftStyle::drawComplexControl(ComplexControl control, const QStyleO
     }
     QProxyStyle::drawComplexControl(control, option, painter, widget);
 }
-
-// Narrows every scroll bar gutter and leaves Dolphin's Places sidebar without one.
 
 // Narrows every scroll bar gutter and leaves Dolphin's Places sidebar without one.
 int MTNightshiftStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
@@ -308,4 +309,16 @@ int MTNightshiftStyle::pixelMetric(PixelMetric metric, const QStyleOption *optio
         return qMin(kSlimScrollBarExtent, QProxyStyle::pixelMetric(metric, option, widget));
     }
     return QProxyStyle::pixelMetric(metric, option, widget);
+}
+
+// Grows a push button's hint by the label inset its rounded surface reserves, so
+// a long label is never clipped by the corner it now sits inside.
+QSize MTNightshiftStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
+                                          const QSize &size, const QWidget *widget) const
+{
+    QSize result = QProxyStyle::sizeFromContents(type, option, size, widget);
+    if (type == CT_PushButton && option && !result.isEmpty()) {
+        result.rwidth() += 2 * pushButtonLabelInset(option);
+    }
+    return result;
 }
