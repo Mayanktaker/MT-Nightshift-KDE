@@ -20,7 +20,7 @@ Standard-library only, so it costs nothing to run everywhere.
 | Non-text contrast | `DecorationFocus` and `DecorationHover` ≥ **3:1** against `Window` and `Button`; selection fill ≥ 3:1 against `Window` |
 | Accent hierarchy | focus contrast > hover contrast, whichever direction the palette needs |
 | Package linkage | style `Id` = directory name; Look-and-Feel selects that scheme name, Plasma Style, decoration and `MTNightshift` widget style; Aurorae `X-KDE-PluginInfo-Name` matches its directory; every package reports one version |
-| Decoration geometry | `Padding*`/`Border*` in both `.rc` files equal `PARAMS` in `build-decoration.py` |
+| Decoration geometry | `Padding*`/`Border*` in every `MT*rc` equal `PARAMS` in `build-decoration.py` |
 
 **The 4.66 floor** is WCAG 2.1 AA (4.5:1) plus a 0.16 margin so a colour that
 lands on the boundary after rounding still passes. Ratios use the relative

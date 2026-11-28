@@ -28,7 +28,7 @@ Five named looks are installed and selectable: `nightshift` (default), `dayshift
 
 ## Desktop Wallpapers (2026-11-17)
 
-A complete 20-wallpaper abstract suite matching the exact palette blocks of all five looks is provided in `Wallpapers/` (Full HD 1920x1080, Dual-FHD 3840x1080 32:9, Dual-QHD 5120x1440 32:9, and 4K UHD 3840x2160). Managed by `tools/wallpapers/build-wallpapers.py` with lossless source masters under `Wallpapers/sources/`, rebuildable via `make wallpapers` and verified by `make check`. Detailed prompts, resolutions and provenance are documented in [`Wallpapers/README.md`](Wallpapers/README.md).
+A complete 20-wallpaper abstract suite matching the exact palette blocks of all five looks is provided in `Wallpapers/` (Full HD 1920x1080, Dual-FHD 3840x1080 32:9, Dual-QHD 5120x1440 32:9, and 4K UHD 3840x2160). Managed by `tools/wallpapers/build-wallpapers.py` with JPEG source masters under `Wallpapers/sources/`, rebuildable via `make wallpapers` and verified by `make check`. Detailed prompts, resolutions and provenance are documented in [`Wallpapers/README.md`](Wallpapers/README.md).
 
 ## Chosen direction
 
@@ -61,7 +61,7 @@ Closed from the improvement table:
 - `CHANGELOG.md` records user-visible changes.
 
 Still open: per-variant UI screenshots (five live apply/restart passes) and the
-three pointer-dependent live checks listed above.
+two pointer-dependent live checks listed above.
 
 ## Radius hierarchy (2026-11-20)
 

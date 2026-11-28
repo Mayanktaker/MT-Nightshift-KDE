@@ -51,7 +51,11 @@ bool MTNightshiftStyle::paintItemPill(const QStyleOption *option, QPainter *pain
         return false;
     }
     const bool selected = option->state.testFlag(QStyle::State_Selected);
-    const bool hovered = option->state.testFlag(QStyle::State_MouseOver);
+    // A disabled row keeps the base style's treatment: our hover pill would
+    // claim an interaction the widget rejects. A disabled selection still takes
+    // the muted tone from stateFill(), which reads the Disabled group.
+    const bool hovered = option->state.testFlag(QStyle::State_MouseOver)
+        && option->state.testFlag(QStyle::State_Enabled);
     if (!selected && !hovered) {
         return false;
     }
@@ -67,10 +71,6 @@ bool MTNightshiftStyle::paintItemPill(const QStyleOption *option, QPainter *pain
     painter->restore();
     return true;
 }
-
-// Paints the item-view keyboard-focus indicator as a pill ring that follows the
-// selection pill's geometry; suppressed while the item is selected, which
-// already announces it. Returns true so Breeze's squarish outline never draws.
 
 // Paints the item-view keyboard-focus indicator as a pill ring that follows the
 // selection pill's geometry; suppressed while the item is selected, which
@@ -110,10 +110,6 @@ bool MTNightshiftStyle::paintFocusPill(const QStyleOption *option, QPainter *pai
 // Paints CE_ItemViewItem content on top of our selection pill: strips the
 // selected/hovered band from Breeze's rendering so only its icon and text
 // remain, with the text recoloured for contrast on the accent fill.
-
-// Paints CE_ItemViewItem content on top of our selection pill: strips the
-// selected/hovered band from Breeze's rendering so only its icon and text
-// remain, with the text recoloured for contrast on the accent fill.
 void MTNightshiftStyle::paintItemViewContent(const QStyleOptionViewItem *option, QPainter *painter,
                                              const QWidget *widget) const
 {
@@ -131,20 +127,11 @@ void MTNightshiftStyle::paintItemViewContent(const QStyleOptionViewItem *option,
 // Paints item-view panel frames (boxed lists like Kate's sessions view) as
 // dimmed rounded hairlines; Breeze frames them square and switches to a loud
 // Highlight outline when focused.
-
-// Paints item-view panel frames (boxed lists like Kate's sessions view) as
-// dimmed rounded hairlines; Breeze frames them square and switches to a loud
-// Highlight outline when focused.
 bool MTNightshiftStyle::paintItemViewFrame(const QStyleOption *option, QPainter *painter) const
 {
     const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
     if (!frame || !painter) {
         return false;
-    }
-    if (qEnvironmentVariableIsSet("MTNS_DEBUG")) {
-        std::fprintf(stderr, "MTNS-DBG item frame: shape=%d lw=%d rect=%dx%d\n", int(frame->frameShape),
-                     frame->lineWidth, frame->rect.width(), frame->rect.height());
-        std::fflush(stderr);
     }
     if (frame->frameShape != QFrame::StyledPanel && frame->frameShape != QFrame::Panel) {
         return false;
@@ -155,7 +142,7 @@ bool MTNightshiftStyle::paintItemViewFrame(const QStyleOption *option, QPainter 
     const QColor line = blend(windowTone, option->palette.color(QPalette::WindowText), kFrameContrast);
     painter->setPen(QPen(line, kOutlineWidth));
     painter->setBrush(Qt::NoBrush);
-    painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), kTipRadius, kTipRadius);
+    painter->drawRoundedRect(hairlineRect(painter, option->rect), kTipRadius, kTipRadius);
     painter->restore();
     return true;
 }

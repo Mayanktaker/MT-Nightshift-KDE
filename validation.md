@@ -66,7 +66,7 @@ one command covers every installed look:
 | Value | Expected |
 | --- | --- |
 | `[KDE] frameContrast` in `kdeglobals` | `0.05` — `plasma-apply-lookandfeel` resets it to the stock 0.2 on every run, which triples the strength of every derived seam |
-| Installed scheme, Plasma Style, Aurorae files | byte-identical to the repo, for **all five** variants |
+| Installed scheme and Plasma Style (the selected `VARIANT`) | byte-identical to the repo; this runs for the one variant `make verify-live VARIANT=…` selects, not all five, and the Aurorae files are named but not diffed |
 | `/usr/lib64/qt6/plugins/styles/mtnightshiftstyle.so` | byte-identical to `build/style/mtnightshiftstyle.so` |
 
 The three selection values are per variant (the Look-and-Feel id is derived from
@@ -102,7 +102,7 @@ buttons (minimize / maximize / close) and the 1px frame line stay legible on
 both, and the header/frame fill reads `#282C34` against both backgrounds.
 The session was then returned to the canonical `nightshift` baseline and plain
 `make verify-live` passed. This Wayland host has two 1920×1080 outputs and no
-pointer-injection tool; windows were driven through KWin global shortcuts over
+pointer-injection tool at the time of capture (ydotool is installed now); windows were driven through KWin global shortcuts over
 DBus and captured with `spectacle -b -n -o`. A wallpaper switch was needed for
 the light-background review (the stock wallpaper's dark regions hid the frame),
 and the original per-output wallpapers were restored byte-for-byte from a

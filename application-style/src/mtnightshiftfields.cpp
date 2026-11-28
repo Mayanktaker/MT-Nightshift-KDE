@@ -81,10 +81,6 @@ bool MTNightshiftStyle::paintLineEdit(const QStyleOption *option, QPainter *pain
 // Paints a KIO URL navigator's path bar as a borderless Sculpted field. The
 // navigator draws itself through PE_FrameLineEdit, not PE_PanelLineEdit, which is
 // why a plain line-edit rule never reached it.
-
-// Paints a KIO URL navigator's path bar as a borderless Sculpted field. The
-// navigator draws itself through PE_FrameLineEdit, not PE_PanelLineEdit, which is
-// why a plain line-edit rule never reached it.
 bool MTNightshiftStyle::paintUrlNavigatorField(const QStyleOption *option, QPainter *painter,
                                                const QWidget *widget) const
 {
@@ -106,9 +102,6 @@ bool MTNightshiftStyle::paintUrlNavigatorField(const QStyleOption *option, QPain
     paintFieldSurface(painter, rect, fill, focused, hovered, palette, group);
     return true;
 }
-
-// Paints a combo box — editable or not — as a borderless Sculpted field and
-// delegates the arrow and the label to Breeze.
 
 // Paints a combo box — editable or not — as a borderless Sculpted field and
 // delegates the arrow and the label to Breeze.
@@ -136,9 +129,6 @@ bool MTNightshiftStyle::paintComboBox(const QStyleOptionComboBox *option, QPaint
     baseStyle()->drawControl(CE_ComboBoxLabel, option, painter, widget);
     return true;
 }
-
-// Paints a spin box as a borderless Sculpted field with the button pair its
-// symbol mode and step limits call for.
 
 // Paints a spin box as a borderless Sculpted field with the button pair its
 // symbol mode and step limits call for.

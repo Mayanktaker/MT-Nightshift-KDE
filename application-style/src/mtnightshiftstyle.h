@@ -48,6 +48,10 @@ public:
     int pixelMetric(PixelMetric metric, const QStyleOption *option = nullptr,
                     const QWidget *widget = nullptr) const override;
 
+    // Reserves the label inset the rounded push button draws around its content.
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size,
+                           const QWidget *widget = nullptr) const override;
+
 private:
     // Paints a rounded tab shape; labels stay with Breeze.
     bool paintTabShape(const QStyleOption *option, QPainter *painter) const;
@@ -94,14 +98,9 @@ private:
                         const QWidget *widget) const;
 
 protected:
-    // Records the element id Breeze assigns to CE_CapacityBar so the meter can
-    // be taken over in drawControl.
+    // Answers KDE's custom-element query for CE_CapacityBar with our own element id.
     int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
                   QStyleHintReturn *hintReturn) const override;
     // Paints a check box or radio indicator in the Sculpted shape.
     void paintIndicator(const QStyleOption *option, QPainter *painter, bool radio) const;
-
-    // Element id Breeze handed out for CE_CapacityBar, captured in styleHint;
-    // mutable because the protocol queries through a const style.
-    mutable int m_capacityBarElement = 0;
 };

@@ -515,6 +515,13 @@ def main() -> int:
           f"rgb={tuple(fill)} ref={tuple(accent)}")
     groove = meter[mid, 140]
     check("meter groove not black", int(groove.sum()) > 30, f"rgb={tuple(groove)}")
+    # RTL: the 30% fill hugs the right edge and the groove is on the left.
+    rtl = np.array(Image.open(outdir / "capacity-meter-rtl.png").convert("RGB")).astype(int)
+    rtl_fill = rtl[mid, rtl.shape[1] - 5]
+    rtl_groove = rtl[mid, 4]
+    check("meter RTL fill on right",
+          int(np.abs(rtl_fill - accent).sum()) < 30 and int(np.abs(rtl_groove - accent).sum()) > 60,
+          f"right={tuple(rtl_fill)} left={tuple(rtl_groove)}")
     small_meter = np.array(Image.open(outdir / "capacity-meter-small-fill.png").convert("RGB")).astype(int)
     small_alpha = np.array(Image.open(outdir / "capacity-meter-small-fill.png").convert("RGBA").split()[3])
     small_blue = (small_meter[:, :, 2] > small_meter[:, :, 0] + 60) & (small_alpha > 10)
@@ -631,6 +638,21 @@ def main() -> int:
     check("itemrow idle unpainted", not idle_mask.any(),
           f"ink px={int(idle_mask.sum())}")
 
+    # Disabled rows: the hover pill is suppressed (the widget rejects input) and
+    # a disabled selection takes the muted fill, never the accent one.
+    # The PE_PanelItemViewItem route is inconclusive for the hover guard (the
+    # offscreen base style repaints over the transparent canvas), so the state
+    # that matters is asserted through the content route a real view uses.
+    disabled_sel = np.array(Image.open(outdir / "item-ce-disabled-selected.png").convert("RGB")).astype(int)
+    disabled_sel_alpha = np.array(Image.open(outdir / "item-ce-disabled-selected.png").convert("RGBA").split()[3])
+    disabled_sel_blue = ((disabled_sel[:, :, 2] > disabled_sel[:, :, 0] + 60)
+                         & (disabled_sel_alpha > 10))
+    check("item disabled selection not accent", not disabled_sel_blue.any(),
+          f"accent px={int(disabled_sel_blue.sum())}")
+    disabled_ok, disabled_detail = pill_shape(outdir / "item-ce-disabled-selected.png", False)
+    check("item disabled selection muted pill", disabled_ok,
+          f"grey pill, not accent: {disabled_detail}")
+
     # Item-view content: readable text stays on the accent pill (CE path). The
     # probe grabs the list over an opaque base, so the two most common exact
     # tones are that background and the pill surface; the pill's bounding box
@@ -647,13 +669,25 @@ def main() -> int:
     check("item text on pill", text_px > 40, f"text px={text_px}")
 
     # Boxed item-view frame: dimmed rounded hairline, not a blue square outline.
-    frame = np.array(Image.open(outdir / "itemview-frame.png").convert("RGB")).astype(int)
+    # The frame hairline is painted on the transparent canvas, so a real grab
+    # composites it over the viewport's Base tone; read the forced primitive,
+    # which isolates the stroke from that stacking.
+    frame = np.array(Image.open(outdir / "frame-primitive.png").convert("RGB")).astype(int)
     fh, fw = frame.shape[:2]
     border_row = frame[fh // 2, 0:12]
     blue_border = int((border_row[:, 2] > border_row[:, 0] + 40).sum())
     border_ink = int((np.abs(border_row - window_rgb).sum(axis=1) > 30).sum())
     check("item frame dimmed", border_ink > 0 and blue_border == 0,
           f"ink px={border_ink}, blue px={blue_border}")
+
+    # At 2x the 1px hairline must cover exactly one device pixel per side. An
+    # unsnapped half-logical offset spreads it over two pixels at half alpha.
+    dpr2 = np.array(Image.open(outdir / "frame-dpr2.png").convert("RGBA"))
+    row = dpr2[dpr2.shape[0] // 2]
+    edge_alpha = [int(row[x, 3]) for x in range(6)]
+    solid = [a > 128 for a in edge_alpha]
+    check("frame hairline crisp at 2x", solid[0] and not any(solid[1:]),
+          f"device-pixel alpha={edge_alpha} (stroke stays on the first device pixel)")
 
     # Shipped frame geometry: measure the actual corner paths, never a
     # regenerated sample. Panel and dialog frames keep Breeze's 6px band; the
