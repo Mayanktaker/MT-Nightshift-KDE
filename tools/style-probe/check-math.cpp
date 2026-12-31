@@ -13,6 +13,7 @@
 #include <QLineEdit>
 
 #include <QApplication>
+#include <QTemporaryFile>
 #include <QPalette>
 #include <QStyle>
 
@@ -124,6 +125,24 @@ int main(int argc, char **argv)
     option.palette.setCurrentColorGroup(QPalette::Active);
     check("missing enabled flag wins over the palette group",
           mtstyle::colorGroup(&option) == QPalette::Disabled);
+
+    // KDE INI reading: a .colors role, a kdeglobals key, and the two ways an
+    // entry can be absent. The alternate-row pill depends on this parser.
+    QTemporaryFile scheme;
+    check("scheme file opens", scheme.open());
+    scheme.write("[General]\nName=Probe\n\n[Colors:Selection]\nBackgroundNormal=132, 165, 198\n"
+                 "BackgroundAlternate=147,179,209\n");
+    scheme.flush();
+    const QColor alternate = mtstyle::schemeColor(scheme.fileName(), "Colors:Selection", "BackgroundAlternate");
+    check("schemeColor reads an r,g,b role", alternate == QColor(147, 179, 209), alternate.name());
+    const QColor spaced = mtstyle::schemeColor(scheme.fileName(), "Colors:Selection", "BackgroundNormal");
+    check("schemeColor tolerates spaces", spaced == QColor(132, 165, 198), spaced.name());
+    check("schemeColor ignores a missing role",
+          !mtstyle::schemeColor(scheme.fileName(), "Colors:Selection", "ForegroundLink").isValid());
+    check("schemeColor ignores a missing file",
+          !mtstyle::schemeColor(QStringLiteral("/nonexistent/x.colors"), "Colors:Selection", "BackgroundAlternate").isValid());
+    check("schemeEntry reads a kdeglobals key",
+          mtstyle::schemeEntry(scheme.fileName(), "General", "Name") == QStringLiteral("Probe"));
 
     if (failures) {
         std::printf("%d colour-math check(s) failed\n", failures);

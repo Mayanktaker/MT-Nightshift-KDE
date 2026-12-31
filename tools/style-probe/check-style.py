@@ -31,7 +31,9 @@ from PIL import Image
 # tone CE_ItemViewItem draws the selected row's text in, so it flips polarity on
 # Nord Night and One Dark Pro; `accent_rgb` is the Selection background and
 # `accent_blue` declares its blue-dominance, the premise behind every
-# blue-family assertion below. `highlighted_text_rgb` and `window_text_rgb` are
+# blue-family assertion below. `selection_alternate_rgb` is the scheme's
+# Selection.BackgroundAlternate, the tone a selected odd row wears: a darker step
+# on Nightshift, Dayshift and Nord Day, a lighter one on Nord Night and One Dark Pro. `highlighted_text_rgb` and `window_text_rgb` are
 # the two inks the style chooses between, so a render's painted ink can be
 # compared with the role it should have used instead of only sampled for
 # contrast.
@@ -46,6 +48,7 @@ SCHEMES = {
         "pill_text_rgb": (255, 255, 255),
         "accent_rgb": (31, 110, 156),
         "accent_blue": True,
+        "selection_alternate_rgb": (23, 78, 112),
     },
     "MT-Dayshift": {
         "page_rgb": (239, 241, 245),
@@ -57,6 +60,7 @@ SCHEMES = {
         "pill_text_rgb": (255, 255, 255),
         "accent_rgb": (31, 110, 156),
         "accent_blue": True,
+        "selection_alternate_rgb": (23, 78, 112),
     },
     "MT-Nord-Night": {
         "page_rgb": (46, 52, 64),
@@ -68,6 +72,7 @@ SCHEMES = {
         "pill_text_rgb": (46, 52, 64),
         "accent_rgb": (132, 165, 198),
         "accent_blue": True,
+        "selection_alternate_rgb": (147, 179, 209),
     },
     "MT-Nord-Day": {
         "page_rgb": (236, 239, 244),
@@ -79,6 +84,7 @@ SCHEMES = {
         "pill_text_rgb": (255, 255, 255),
         "accent_rgb": (76, 107, 145),
         "accent_blue": True,
+        "selection_alternate_rgb": (64, 90, 121),
     },
     "MT-One-Dark-Pro": {
         "page_rgb": (40, 44, 52),
@@ -90,6 +96,7 @@ SCHEMES = {
         "pill_text_rgb": (29, 31, 35),
         "accent_rgb": (82, 139, 255),
         "accent_blue": True,
+        "selection_alternate_rgb": (97, 175, 239),
     },
 }
 
@@ -642,6 +649,33 @@ def main() -> int:
                        ("item-ce-hover", False), ("item-selected-inactive", False)]:
         ok, detail = pill_shape(outdir / f"{name}.png", blue)
         check(f"{name} pill", ok, detail)
+
+    # Alternate rows: a selected odd row wears the scheme's Selection.BackgroundAlternate
+    # (the Selection tone where the scheme defines none), through the primitive and
+    # through the content route a real view uses — the route where the base style's
+    # AlternateBase band used to cover the pill. The pill fill is opaque, so the
+    # centre pixel is the whole story.
+    alt_tone = tuple(scheme.get("selection_alternate_rgb") or scheme["accent_rgb"])
+    for name in ("item-selected-alternate", "item-ce-selected-alternate"):
+        img = np.array(Image.open(outdir / f"{name}.png").convert("RGBA")).astype(int)
+        ih, iw = img.shape[:2]
+        centre = img[ih // 2, iw // 2]
+        check(f"{name} tone", tuple(int(v) for v in centre[:3]) == alt_tone and centre[3] == 255,
+              f"centre={tuple(int(v) for v in centre[:3])} want={alt_tone}")
+
+    # Real tree grabs: the view itself propagates the Alternate feature, so this is
+    # the path users see — the odd row in the scheme's alternate tone, the even row
+    # in the Selection tone, and never the other way round.
+    accent_tone = tuple(scheme["accent_rgb"])
+    for name, present, absent in (("itemview-alternate-selected", alt_tone, accent_tone),
+                                  ("itemview-even-selected", accent_tone, alt_tone)):
+        rgb = np.array(Image.open(outdir / f"{name}.png").convert("RGB")).astype(int)
+
+        def count(tone):
+            return int((np.abs(rgb - np.array(tone)).sum(axis=2) <= 3).sum())
+
+        check(f"{name} tone", count(present) >= 1500 and (absent == present or count(absent) < 50),
+              f"present={count(present)} absent={count(absent)}")
 
     idle_path = outdir / "itemrow-idle.png"
     idle_row = np.array(Image.open(idle_path).convert("RGB")).astype(int)

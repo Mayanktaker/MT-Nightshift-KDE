@@ -17,7 +17,9 @@
 #include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDialog>
+#include <QDir>
 #include <QDockWidget>
 #include <QLatin1StringView>
 #include <QMetaObject>
@@ -29,6 +31,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QScrollBar>
+#include <QStandardPaths>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
@@ -59,7 +62,7 @@ bool MTNightshiftStyle::paintItemPill(const QStyleOption *option, QPainter *pain
     if (!selected && !hovered) {
         return false;
     }
-    const QColor fill = stateFill(option);
+    const QColor fill = selectionFill(item);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setPen(Qt::NoPen);
@@ -70,6 +73,58 @@ bool MTNightshiftStyle::paintItemPill(const QStyleOption *option, QPainter *pain
                              qMin(kControlRadius, pill.height() / 2.0));
     painter->restore();
     return true;
+}
+
+// Selection fill for an item row. A selected odd row takes the scheme's lighter
+// Selection.BackgroundAlternate where the scheme defines one (Nord Night and One
+// Dark Pro do); every other state is stateFill(), so hover stays faint, an
+// inactive window's selection stays grey and a disabled row stays muted.
+QColor MTNightshiftStyle::selectionFill(const QStyleOptionViewItem *item) const
+{
+    if (item->state.testFlag(QStyle::State_Selected) && usesAccentFill(item)
+        && (item->features & QStyleOptionViewItem::Alternate)) {
+        const QColor alternate = schemeAlternateSelection();
+        if (alternate.isValid()) {
+            return alternate;
+        }
+    }
+    return stateFill(item);
+}
+
+// Resolves the alternate selection tone for the scheme in use. The probe names the
+// file; a live session reads the scheme name from kdeglobals and finds the file on
+// the standard colour-scheme paths, with KDE's legacy ~/.colors as the last resort.
+QColor MTNightshiftStyle::schemeAlternateSelection() const
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QString path = m_colorSchemeFile;
+    if (path.isEmpty()) {
+        // KConfig cascades kdeglobals: the user's copy carries the expanded colour
+        // groups and a hash, while the active scheme name sits in the kdedefaults
+        // layer plasma-apply-lookandfeel writes to. Qt lists the user directory
+        // first, so the first match has the same precedence KConfig gives it.
+        QString name;
+        const QStringList configDirs = QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation);
+        for (const QString &dir : configDirs) {
+            name = schemeEntry(dir + QStringLiteral("/kdeglobals"), QStringLiteral("General"), QStringLiteral("ColorScheme"));
+            if (!name.isEmpty()) {
+                break;
+            }
+        }
+        if (name.isEmpty()) {
+            return QColor();
+        }
+        const QStringList found = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation,
+                                                              QStringLiteral("color-schemes/") + name + QStringLiteral(".colors"));
+        path = found.isEmpty() ? QDir::home().filePath(QStringLiteral(".colors/") + name + QStringLiteral(".colors"))
+                               : found.first();
+    }
+    if (path != m_alternateSchemeName || now - m_alternateResolvedAt > 2000) {
+        m_alternateSchemeName = path;
+        m_alternateSelection = schemeColor(path, QStringLiteral("Colors:Selection"), QStringLiteral("BackgroundAlternate"));
+        m_alternateResolvedAt = now;
+    }
+    return m_alternateSelection;
 }
 
 // Paints the item-view keyboard-focus indicator as a pill ring that follows the
@@ -115,6 +170,12 @@ void MTNightshiftStyle::paintItemViewContent(const QStyleOptionViewItem *option,
 {
     QStyleOptionViewItem stripped(*option);
     stripped.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver | QStyle::State_HasFocus);
+    // The pill owns the row while it is selected or hovered. Left in place, the
+    // Alternate feature makes the base style repaint its AlternateBase band over
+    // the pill — which is how a selected alternate row lost its selection entirely.
+    if (option->state.testFlag(QStyle::State_Selected) || option->state.testFlag(QStyle::State_MouseOver)) {
+        stripped.features &= ~QStyleOptionViewItem::Alternate;
+    }
     if (option->state.testFlag(QStyle::State_Selected)) {
         const auto group = colorGroup(option);
         const QColor onPill = option->palette.color(group, QPalette::HighlightedText);

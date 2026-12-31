@@ -8,6 +8,15 @@ needs to know.
 
 ### Fixed
 
+- **A selected alternate row showed no selection at all.** In a list with
+  alternating rows, an odd row that was selected painted plain background instead
+  of a pill: the base style's alternate-row band was repainted over it. Odd rows
+  now wear the scheme's `Selection.BackgroundAlternate` — a darker step on
+  Nightshift, Dayshift and Nord Day, a lighter one on Nord Night and One Dark Pro —
+  which the style reads from the active scheme file because `QPalette` carries no
+  such role. Found live on a session without a custom accent colour; the probe
+  now renders both routes and a real tree with alternating rows.
+
 - **`make apply` failed on a fresh user account.** The user-local install never
   created `~/.local/share/color-schemes/`, so the colour schemes could not be
   copied on a machine that had never had a scheme installed there (the Fedora

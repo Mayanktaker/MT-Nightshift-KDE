@@ -45,6 +45,14 @@ public:
     int focusSource() const;
     Q_INVOKABLE void setFocusSource(int source);
 
+    // KDE colour scheme whose Selection.BackgroundAlternate paints odd selected
+    // rows: the probe sets it per scheme, a live session resolves the active one
+    // from kdeglobals. QPalette carries no such role, which is why the plugin
+    // reads the file instead of the palette.
+    Q_PROPERTY(QString colorSchemeFile READ colorSchemeFile WRITE setColorSchemeFile)
+    QString colorSchemeFile() const;
+    Q_INVOKABLE void setColorSchemeFile(const QString &path);
+
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
                        const QWidget *widget = nullptr) const override;
 
@@ -107,6 +115,20 @@ private:
     // (Breeze's squarish outline) or the selection already marks the item.
     bool paintFocusPill(const QStyleOption *option, QPainter *painter,
                         const QWidget *widget) const;
+    // Selection fill for an item row: the scheme's alternate tone on a selected
+    // odd row when the scheme defines one, stateFill() everywhere else so hover,
+    // inactive and disabled selections keep their own tones.
+    QColor selectionFill(const QStyleOptionViewItem *item) const;
+    // Resolves Selection.BackgroundAlternate for the scheme in use; invalid when
+    // the scheme defines none. Cached per scheme and refreshed every two seconds,
+    // so a scheme switch in a running application is picked up without a file
+    // read per paint.
+    QColor schemeAlternateSelection() const;
+    // Explicit scheme path (the probe's); empty means "resolve from kdeglobals".
+    QString m_colorSchemeFile;
+    mutable QString m_alternateSchemeName;
+    mutable QColor m_alternateSelection;
+    mutable qint64 m_alternateResolvedAt = 0;
 
 protected:
     // Tracks the last input device that moved focus, for the whole application.

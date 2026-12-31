@@ -28,6 +28,8 @@
 #include <QTabBar>
 #include <QStatusBar>
 #include <QListView>
+#include <QStandardItemModel>
+#include <QTreeView>
 #include <QStringListModel>
 #include <QPalette>
 #include <QPixmap>
@@ -211,6 +213,9 @@ int main(int argc, char **argv)
     if (argc > 3) {
         const QPalette loaded = loadPalette(QString::fromLocal8Bit(argv[3]));
         app.setPalette(loaded);
+        // Selection.BackgroundAlternate is a KDE scheme token QPalette does not carry;
+        // hand the style the scheme the way a live session's kdeglobals would.
+        app.style()->setProperty("colorSchemeFile", QString::fromLocal8Bit(argv[3]));
         std::fprintf(stderr, "palette Window=%s Base=%s Button=%s\n",
                      qPrintable(loaded.color(QPalette::Window).name()),
                      qPrintable(loaded.color(QPalette::Base).name()),
@@ -538,6 +543,51 @@ int main(int argc, char **argv)
     };
     rowRender(QStyle::State_MouseOver, QStringLiteral("itemrow-hover"));
     rowRender(QStyle::State_None, QStringLiteral("itemrow-idle"));
+
+    // Alternate rows: a selected odd row wears the scheme's Selection.BackgroundAlternate
+    // where it defines one. Both routes must paint it: the primitive, and the content
+    // route a real view uses, where the base style's AlternateBase band used to cover
+    // the pill because the stripped option still carried the Alternate feature.
+    const auto alternateRender = [&](bool content, const QString &name) {
+        saveRendered(QSize(220, 30), name, outdir, name, [&](QPainter *p) {
+            QStyleOptionViewItem option;
+            option.initFrom(&listView);
+            option.rect = QRect(0, 0, 220, 30);
+            option.state |= QStyle::State_Enabled | QStyle::State_Active | QStyle::State_Selected;
+            option.features |= QStyleOptionViewItem::Alternate;
+            option.palette.setCurrentColorGroup(QPalette::Active);
+            if (content) {
+                app.style()->drawControl(QStyle::CE_ItemViewItem, &option, p, &listView);
+            } else {
+                app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &option, p, &listView);
+            }
+        });
+    };
+    alternateRender(false, QStringLiteral("item-selected-alternate"));
+    alternateRender(true, QStringLiteral("item-ce-selected-alternate"));
+
+    // A real tree with alternating rows: the view itself decides which options carry
+    // the Alternate feature, so these grabs are the path users actually see.
+    QTreeView tree;
+    QStandardItemModel treeModel(4, 2);
+    for (int r = 0; r < 4; ++r) {
+        treeModel.setData(treeModel.index(r, 0), QStringLiteral("row %1").arg(r));
+        treeModel.setData(treeModel.index(r, 1), QStringLiteral("value %1").arg(r));
+    }
+    tree.setModel(&treeModel);
+    tree.setAlternatingRowColors(true);
+    tree.setRootIsDecorated(false);
+    tree.setSelectionBehavior(QAbstractItemView::SelectRows);
+    tree.resize(260, 130);
+    // An inactive window paints its selection in the muted tone; the alternate
+    // step only exists on an active selection, so the tree must be the active window.
+    tree.show();
+    QApplication::setActiveWindow(&tree);
+    tree.setFocus();
+    tree.setCurrentIndex(treeModel.index(1, 0));
+    grab(tree, QStringLiteral("itemview-alternate-selected"), outdir);
+    tree.setCurrentIndex(treeModel.index(0, 0));
+    grab(tree, QStringLiteral("itemview-even-selected"), outdir);
 
     // QQC2 Desktop Style routes QML item content through CE_ItemViewItem.
     saveRendered(QSize(220, 30), QStringLiteral("item-ce-hover"), outdir,

@@ -7,6 +7,8 @@
  */
 #include "stylepainting.h"
 
+#include <QFile>
+
 #include "transitions.h"
 
 #include <QAbstractSpinBox>
@@ -283,5 +285,34 @@ QColor stateFill(const QStyleOption *option)
 bool usesAccentFill(const QStyleOption *option)
 {
     return colorGroup(option) == QPalette::Active;
+}
+
+// One entry of a KDE INI file. Lines are "key=value" inside "[Group]" headers;
+// comments start with '#' and surrounding whitespace is ignored, which is the
+// whole format kdeglobals and .colors files use.
+QString schemeEntry(const QString &path, const QString &group, const QString &key)
+{
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return QString();
+    }
+    QString current;
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (line.startsWith(u'[')) {
+            current = line.mid(1, line.lastIndexOf(u']') - 1);
+        } else if (current == group && line.startsWith(key + u'=')) {
+            return line.mid(key.size() + 1).trimmed();
+        }
+    }
+    return QString();
+}
+
+// A "r,g,b" scheme role; anything else reads as invalid so the caller falls back.
+QColor schemeColor(const QString &path, const QString &group, const QString &role)
+{
+    const QStringList parts = schemeEntry(path, group, role).split(u',');
+    return parts.size() == 3 ? QColor(parts.at(0).toInt(), parts.at(1).toInt(), parts.at(2).toInt())
+                             : QColor();
 }
 } // namespace mtstyle

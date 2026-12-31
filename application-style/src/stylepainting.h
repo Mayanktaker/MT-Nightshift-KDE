@@ -9,6 +9,7 @@
 
 #include <QColor>
 #include <QPalette>
+#include <QString>
 #include <QPainter>
 #include <QRect>
 #include <QRectF>
@@ -126,4 +127,10 @@ void paintPlusGlyph(QPainter *painter, const QRectF &rect, const QColor &color, 
 void paintMark(QPainter *painter, const QRectF &rect, const QColor &color, bool radio, bool partial);
 QColor stateFill(const QStyleOption *option);
 bool usesAccentFill(const QStyleOption *option);
+// Reads one entry of a KDE INI file such as a .colors scheme or kdeglobals
+// ("Colors:Selection", "BackgroundAlternate" -> "147,179,209"); empty when the
+// file or the entry is missing. Pure, so the colour-math checks can pin it.
+QString schemeEntry(const QString &path, const QString &group, const QString &key);
+// The same entry parsed as an "r,g,b" colour; invalid when absent or malformed.
+QColor schemeColor(const QString &path, const QString &group, const QString &role);
 } // namespace mtstyle
