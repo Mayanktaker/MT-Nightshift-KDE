@@ -40,6 +40,22 @@ LIVE_DECORATION := $($(VARIANT)_DECORATION)
 # The LAF package id is derived, so a style rename cannot leave it behind.
 LIVE_LAF := com.mayanktaker.$(LIVE_STYLE).desktop
 
+# Optional accent preset (tools/accents/build-accents.py): applied after the
+# variant's own scheme, it re-colours the Qt/KDE palette while the Plasma Style
+# and decoration keep the base variant. `make select VARIANT=nightshift ACCENT=amber`.
+ACCENT ?=
+nightshift_amber_ACCENT_SCHEME := MT-Nightshift-Amber
+dayshift_teal_ACCENT_SCHEME := MT-Dayshift-Teal
+nord-night_frost_ACCENT_SCHEME := MT-Nord-Night-Frost
+ifneq ($(ACCENT),)
+  LIVE_ACCENT_SCHEME := $($(VARIANT)_$(ACCENT)_ACCENT_SCHEME)
+  ifeq ($(LIVE_ACCENT_SCHEME),)
+    $(error unknown ACCENT '$(ACCENT)' for $(VARIANT); presets: nightshift/amber dayshift/teal nord-night/frost)
+  endif
+endif
+# The scheme verify-live expects and the deploy step copies: the preset when one is selected.
+want_scheme := $(if $(ACCENT),$(LIVE_ACCENT_SCHEME),$(LIVE_SCHEME))
+
 AURORAE_DIR := $(HOME)/.local/share/aurorae/themes
 DESKTHEME_DIR := $(HOME)/.local/share/plasma/desktoptheme
 LF_DIR := $(HOME)/.local/share/plasma/look-and-feel
@@ -125,6 +141,7 @@ check:
 	./tools/decoration-probe/check-decoration.py themes/aurorae/MTOneDarkPro/decoration.svg
 	@for f in themes/aurorae/*/*.svg; do xmllint --noout "$$f" || exit 1; done
 	./tools/theme-audit/check-theme.py
+	python3 tools/accents/build-accents.py --check
 	./tools/plasma-theme/dialog-frame.py --check
 	./tools/plasma-theme/applet-background.py --check
 	./tools/wallpapers/build-wallpapers.py --check
@@ -241,7 +258,8 @@ apply: check select
 # steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
 select: apply-install
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
-	$(MAKE) gtk-apply VARIANT=$(VARIANT)
+$(if $(ACCENT),	plasma-apply-colorscheme $(LIVE_ACCENT_SCHEME)
+)	$(MAKE) gtk-apply VARIANT=$(VARIANT)
 	kwriteconfig6 --file kdeglobals --group KDE --key frameContrast 0.05
 	gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 	$(MAKE) verify-live VARIANT=$(VARIANT)
@@ -292,12 +310,12 @@ verify-live:
 	seam=$$(kreadconfig6 --file kdeglobals --group KDE --key frameContrast --default none); \
 	[ "$$seam" = "0.05" ] || { echo "FAIL [KDE] frameContrast=$$seam, want 0.05 (make apply)"; bad=1; }; \
 	scheme=$$(kreadconfig6 --file kdeglobals --group General --key ColorScheme --default none); \
-	[ "$$scheme" = "$(LIVE_SCHEME)" ] || { echo "FAIL active scheme=$$scheme, want $(LIVE_SCHEME)"; bad=1; }; \
+	[ "$$scheme" = "$(want_scheme)" ] || { echo "FAIL active scheme=$$scheme, want $(want_scheme)"; bad=1; }; \
 	style=$$(kreadconfig6 --file plasmarc --group Theme --key name --default none); \
 	[ "$$style" = "$(LIVE_STYLE)" ] || { echo "FAIL Plasma Style=$$style, want $(LIVE_STYLE)"; bad=1; }; \
 	decoration=$$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme --default none); \
 	[ "$$decoration" = "$(LIVE_DECORATION)" ] || { echo "FAIL decoration=$$decoration, want $(LIVE_DECORATION)"; bad=1; }; \
-	cmp -s color-schemes/$(LIVE_SCHEME).colors $(SCHEME_DIR)/$(LIVE_SCHEME).colors || { echo "FAIL installed scheme differs from the repo (make apply-install)"; bad=1; }; \
+	cmp -s color-schemes/$(want_scheme).colors $(SCHEME_DIR)/$(want_scheme).colors || { echo "FAIL installed scheme differs from the repo (make apply-install)"; bad=1; }; \
 	diff -r themes/$(LIVE_STYLE) $(DESKTHEME_DIR)/$(LIVE_STYLE) >/dev/null || { echo "FAIL installed Plasma Style differs from the repo (make apply-install)"; bad=1; }; \
 	if [ -f build/style/mtnightshiftstyle.so ]; then \
 		plugin_dir="$$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)/styles"; \
@@ -320,9 +338,8 @@ apply-install:
 	install -m 644 themes/aurorae/MTNordNight/* $(AURORAE_DIR)/MTNordNight/
 	install -m 644 themes/aurorae/MTNordDay/* $(AURORAE_DIR)/MTNordDay/
 	install -m 644 themes/aurorae/MTOneDarkPro/* $(AURORAE_DIR)/MTOneDarkPro/
-	install -m 644 color-schemes/MT-Nightshift.colors color-schemes/MT-Dayshift.colors \
-		color-schemes/MT-Nord-Night.colors color-schemes/MT-Nord-Day.colors \
-		color-schemes/MT-One-Dark-Pro.colors $(SCHEME_DIR)/
+	# Every scheme in the repo, presets included; an explicit list missed new files once.
+	install -m 644 color-schemes/*.colors $(SCHEME_DIR)/
 	# Copied whole, never a file list: an explicit list silently missed new slots
 	# twice (the palette, then widgets/background).
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
@@ -342,9 +359,7 @@ uninstall:
 	@test -n "$(HOME)" || { echo "FAIL HOME is not set"; exit 1; }
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
 			mt-one-dark-pro; do rm -rf -- "$(DESKTHEME_DIR)/$$style"; done
-	rm -f -- $(SCHEME_DIR)/MT-Nightshift.colors $(SCHEME_DIR)/MT-Dayshift.colors \
-		$(SCHEME_DIR)/MT-Nord-Night.colors $(SCHEME_DIR)/MT-Nord-Day.colors \
-		$(SCHEME_DIR)/MT-One-Dark-Pro.colors
+	@for f in color-schemes/*.colors; do rm -f -- "$(SCHEME_DIR)/$$(basename $$f)"; done
 	@set -e; for theme in MTNightshift MTDayshift MTNordNight MTNordDay \
 			MTOneDarkPro; do rm -rf -- "$(AURORAE_DIR)/$$theme"; done
 	@set -e; for laf in com.mayanktaker.mt-nightshift.desktop \

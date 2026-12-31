@@ -326,6 +326,25 @@ def main() -> int:
         versions.add(audit_metadata(variant))
         audit_palette(variant)
         audit_decoration(variant)
+    # Accent presets (tools/accents): a derived scheme meets the same floors as the
+    # base variants and differs from its base only in the accent's roles.
+    spec = importlib.util.spec_from_file_location("build_accents", ROOT / "tools" / "accents" / "build-accents.py")
+    accents = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(accents)  # type: ignore[union-attr]
+    for variant_key, accent_name in accents.PRESETS:
+        stem, display = accents.BASES[variant_key]
+        name = f"{display} {accents.ACCENTS[accent_name]}"
+        scheme_path = f"color-schemes/{stem}-{accents.ACCENTS[accent_name]}.colors"
+        if not QUIET:
+            print(f"{name}:")
+        audit_palette({"name": name, "scheme": scheme_path})
+        base = config(ROOT / "color-schemes" / f"{stem}.colors")
+        preset = config(ROOT / scheme_path)
+        changed = {group for group in preset.sections() if dict(preset[group]) != dict(base[group])}
+        allowed = {"General", "Colors:Selection", "Colors:Window", "Colors:Button"} \
+            | {group for group in base.sections() if "ForegroundLink" in base[group]}
+        check(f"{name} changes only accent roles", changed <= allowed,
+              ", ".join(sorted(changed - allowed)) or f"{len(changed)} groups")
     check("one version across every package", len(versions) == 1, ", ".join(sorted(versions)))
     if len(versions) == 1:
         package_version = next(iter(versions))
