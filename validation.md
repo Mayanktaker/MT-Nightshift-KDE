@@ -32,6 +32,15 @@ provide. `tools/git-hooks/pre-commit` runs the palette audit on every commit and
 the decoration checks whenever Aurorae artwork is staged. `make verify-live`
 needs a session, so it runs after `make apply` instead.
 
+Two hosts are in play: the Fedora 45 target (Plasma 6.8.2, where the baseline was
+captured and `ydotool` is set up) and the Kubuntu 26.10 working host (Plasma 6.7.5,
+Qt 6.11.2, Wayland; `AGENTS.md` has the versions). `make check` is host-independent and
+green on both — the Kubuntu host has Breeze installed, so its local run keeps the
+assertions the Ubuntu CI image skips. `make verify-live` and the live spot-checks below
+describe whichever session runs them. On the Kubuntu host the live Plasma is older than
+the baseline, so anything KSvg falls back to is Breeze 6.7.5's artwork, not the 6.8.2
+copy under `upstream/` — a difference the offscreen probes cannot see.
+
 Three checks are easy to miss because they do not render anything:
 
 - `make check-kpackages` installs all five Look-and-Feel packages into a
@@ -101,8 +110,8 @@ wallpaper (`/tmp/opencode/one-dark-pro-dark.png`): the One Dark Pro titlebar
 buttons (minimize / maximize / close) and the 1px frame line stay legible on
 both, and the header/frame fill reads `#282C34` against both backgrounds.
 The session was then returned to the canonical `nightshift` baseline and plain
-`make verify-live` passed. This Wayland host has two 1920×1080 outputs and no
-pointer-injection tool at the time of capture (ydotool is installed now); windows were driven through KWin global shortcuts over
+`make verify-live` passed. This Fedora Wayland host has two 1920×1080 outputs and no
+pointer-injection tool at the time of capture (ydotool is installed on that host now, not on Kubuntu); windows were driven through KWin global shortcuts over
 DBus and captured with `spectacle -b -n -o`. A wallpaper switch was needed for
 the light-background review (the stock wallpaper's dark regions hid the frame),
 and the original per-output wallpapers were restored byte-for-byte from a

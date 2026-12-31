@@ -19,10 +19,11 @@ For building the Qt Widgets style plugin and running verification checks, ensure
   ```bash
   sudo pacman -S --needed cmake extra-cmake-modules gcc qt6-base libxml2 python-pillow python-numpy
   ```
-- **Ubuntu / Debian** (24.04+):
+- **Ubuntu / Kubuntu** (24.04+; verified on Kubuntu 26.10 — Plasma 6.7.5, Qt 6.11.2, the current working host):
   ```bash
-  sudo apt-get install -y cmake extra-cmake-modules g++ qt6-base-dev libxml2-utils python3-pillow python3-numpy
+  sudo apt-get install -y cmake pkg-config g++ qt6-base-dev libgl1-mesa-dev libqt6svg6 libxml2-utils python3-numpy python3-pillow
   ```
+  `pkg-config` is required by the `Makefile` (`Qt6Widgets` flags and `moc`), `libgl1-mesa-dev` supplies the `libGLX`/`libOpenGL` link targets `Qt6::Gui` asks for, and `libqt6svg6` is the runtime qsvg image plugin the decoration probe renders through (no Svg headers needed). `extra-cmake-modules` is not needed — the plugin's `CMakeLists.txt` has no ECM dependency. `kpackagetool6` (KF 6.29.0) comes with the Plasma desktop, so `make check-kpackages` runs here instead of printing the skip the Ubuntu CI image shows.
 
 ---
 
@@ -54,7 +55,7 @@ The Qt plugin is built locally and installed into the path reported by `qtpaths6
 make style-install
 ```
 
-`make style-install` validates the detected Qt plugin directory and compares the installed `.so` with the canonical repository build. After installing, start any Qt Widgets application (e.g. Dolphin) or select `MTNightshift` under **System Settings → Appearance → Application Style**. Release tarballs contain the theme assets only; do not copy a plugin binary from another Qt build or distribution because Qt plugin ABI compatibility must match the host.
+`make style-install` validates the detected Qt plugin directory and compares the installed `.so` with the canonical repository build. After installing, start any Qt Widgets application (e.g. Dolphin) or select `MTNightshift` under **System Settings → Appearance → Application Style**. Release tarballs contain the theme assets only; do not copy a plugin binary from another Qt build or distribution — including between the Fedora target and the Kubuntu working host, which share Qt 6.11.2 but not a Qt build — because Qt plugin ABI compatibility must match the host.
 
 To revert cleanly:
 

@@ -38,9 +38,9 @@ Nightshift OLED is the selected mockup: dark, calm, and high-contrast without tu
 ## Baseline and scope
 
 
-The current baseline is the host's official Fedora KDE Plasma 6.8.2 assets: the complete shared `default/` Plasma Style asset folder, Breeze Dark's `breeze-dark/` metadata/palette, and the global `BreezeDark.colors` file. The Plasma Style inherits shared assets from `default/`; the copy is unmodified under `upstream/`.
+The baseline is the Fedora 45 target host's official KDE Plasma 6.8.2 assets: the complete shared `default/` Plasma Style asset folder, Breeze Dark's `breeze-dark/` metadata/palette, and the global `BreezeDark.colors` file. The Plasma Style inherits shared assets from `default/`; the copy is unmodified under `upstream/`.
 
-This plan covers the Plasma desktop theme, global color scheme, Look-and-Feel manifest, Aurorae decoration and Qt Widgets style plugin. The style plugin is built against Qt 6.11.2 and wraps the installed Breeze style; it requires system plugin installation to appear in the selector and must be rebuilt after incompatible Qt updates. Cursors and other Breeze components are not replaced.
+This plan covers the Plasma desktop theme, global color scheme, Look-and-Feel manifest, Aurorae decoration and Qt Widgets style plugin. The style plugin is built against Qt 6.11.2 on both the Fedora target and the Kubuntu 26.10 working host and wraps the installed Breeze style; it requires system plugin installation to appear in the selector and must be rebuilt after incompatible Qt updates. Cursors and other Breeze components are not replaced.
 
 ## Audit follow-up (2026-11-19)
 
@@ -80,3 +80,31 @@ and is no longer part of this gap: that turned out to be a *window* decision, no
 container one — the outer silhouette now matches every control, and the live capture
 on a white and a dark background showed no square-corner or shadow artefact. What
 remains open here is only the dialog/panel tier.
+
+## Working host moved to Kubuntu 26.10 (2026-12-31)
+
+Closed:
+
+- The full `make check` suite passes on the Kubuntu 26.10 working host (Plasma 6.7.5,
+  Qt 6.11.2, KF 6.29.0, CMake 4.3.4, GCC 15.3): all five decoration raster checks, the
+  theme audit, 15 dialog frames, 15 applet backgrounds, 20 wallpapers, the five
+  Look-and-Feel packages under `kpackagetool6` (which the Ubuntu CI image cannot run),
+  the colour-math checks, and the style probe under all five schemes with the
+  Breeze-dependent assertions enabled, because Breeze 6.7.5 is installed here as it is
+  on the Fedora CI job. `INSTALL.md` carries the verified apt line; `AGENTS.md` records
+  the host and its versions.
+- The Fedora-configured `build/style/CMakeCache.txt` travelled with the checkout and kept
+  `/usr/lib64/libGLX.so` and `/usr/lib64/libOpenGL.so` in its `OPENGL_*_LIBRARY` entries,
+  so the plugin compiled but failed to link on Kubuntu until the stale tree was moved to
+  `deleted_files_folders/2026-12-31-build-style-fedora-cache/` and `make style`
+  reconfigured. `build/` is per-host, not only per-worktree.
+
+Open:
+
+- `ydotool` is not installed on the Kubuntu host, and the service and udev setup in
+  `AGENTS.md` is Fedora's; the two pointer-dependent live spot-checks in `validation.md`
+  still need either that setup ported or the Fedora host.
+- Live Plasma here is **6.7.5**, older than the 6.8.2 baseline the suite inherits from, so
+  a live review on this host exercises Breeze 6.7.5's fallback assets rather than the
+  6.8.2 copy under `upstream/`. The theme is not applied on this host yet (stock Kubuntu
+  look, `widgetStyle=Breeze`), so no live capture exists for 6.7.5.
