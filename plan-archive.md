@@ -189,3 +189,27 @@ Seven defects found by measuring the probe renders, all closed:
 Each fix has a probe render and an assertion, and two were proven non-vacuous by
 reverting the fix and watching the check fail. `make check`, `make check-dpr2`,
 `make verify-live` (One Dark Pro) all pass; the installed plugin matches the build.
+
+## Live alternate-row check (2026-12-31, Kubuntu 26.10)
+
+The Nord Night alternate selected row had never been observed live: the Fedora session's
+custom accent overrode the selection fill. The Kubuntu working host has no
+`[General] AccentColor`, so the check ran there through the plugin
+(`QT_PLUGIN_PATH=build/style-preview QT_STYLE_OVERRIDE=MTNightshift`, no sudo) with an
+on-screen `QTreeView` (`alternatingRowColors`, 24px rows) in the real Wayland session.
+Dolphin 26.08.1 could not be switched to Details view by config (`[General] ViewMode`
+ignored as int and as enum name), so the tree stood in for it.
+
+- Row 0 selected: a `#84a5c6` pill, 22px tall at y=348..369 in the window's visible corner
+  (capture `alt-rows-0.png`, column x=2600).
+- Row 1 selected, same window and column: y=347..439 plain `#232932` Base — no `#93b3d1`,
+  no pill (capture `alt-rows-1.png`). The probe logged `selectedRows=1`, `active=true`,
+  `style=mtnightshift` for both runs, so the selection and the style were live.
+
+Result: **fail** — a selected alternate row shows no selection at all. `application-style/src`
+contains no `Alternate` handling and `check-style.py` renders no alternate row, so the
+offscreen suite cannot see it; the item is open in `PLAN.md`. Captures, the probe source
+(`alt-rows.cpp`) and the measurement helpers (`measure-tones.py`, `dominant.py`, `bands.py`,
+`column.py`) are under `~/.local/state/mt-dark-kde/live-test-2026-12-31/` on the Kubuntu
+host. Exact-tone presence and bounding boxes proved reliable on a capture where radius
+estimation had not.

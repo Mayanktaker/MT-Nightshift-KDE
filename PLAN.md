@@ -19,8 +19,8 @@ the current state rather than the history.
   and **discarded**: corner radius cannot be read reliably from an antialiased capture with a
   shadow ring (the measured value carried a systematic bias larger than the difference between
   the 10px and 15px art it was meant to tell apart), and an instrument that is wrong in that
-  direction is worse than a documented eyeball check.
-- [ ] In a session without a custom `[General] AccentColor`, confirm the lighter Nord Night selected alternate row live. This session's accent override (`33,98,138`) governs Qt's selection fill, so the `Selection.BackgroundAlternate` step (`#93B3D1` over `#84A5C6`) is proven by the palette audit and offscreen probe, not by a live pill; see `validation.md`.
+  direction is worse than a documented eyeball check. On the Kubuntu host (2026-12-31) `ydotool` is installed but `ydotoold` could not open `/dev/uinput` without a root grant, and the session auto-locked before the pointer stage, so both stay open.
+- [ ] **A selected alternate row draws no pill** (found live on Kubuntu 26.10, 2026-12-31, in a session with no custom `AccentColor`). Through the plugin on the real session, a `QTreeView` with `alternatingRowColors` paints the `#84A5C6` pill on a selected even row and **plain Base on a selected odd row** — no `#93B3D1`, no pill at all. Nothing in `application-style/src` reads `Alternate`, and `check-style.py` never renders an alternate row, which is why `make check` is green while the live result is wrong. Evidence and reproduction: `plan-archive.md` §"Live alternate-row check (2026-12-31)". The fix needs the offscreen assertion first (an alternate selected row must paint the `Selection.BackgroundAlternate` pill), then the paint-order change; `make style-preview APP=<probe>` verifies it live without sudo.
 
 ## Five named variants (2026-11-17)
 
@@ -98,13 +98,22 @@ Closed:
   so the plugin compiled but failed to link on Kubuntu until the stale tree was moved to
   `deleted_files_folders/2026-12-31-build-style-fedora-cache/` and `make style`
   reconfigured. `build/` is per-host, not only per-worktree.
+- `make apply` now completes on a fresh account and without the optional system plugin:
+  `apply-install` creates `~/.local/share/color-schemes/` (it never had; the Fedora host
+  already owned the directory), and `verify-live` notes a missing system plugin instead of
+  failing on it. Nord Night and then Dayshift were applied user-locally and
+  `make verify-live` passed for both; Dayshift is the selected look on this host.
+- A live 6.7.5 capture exists: under Nord Night the panel rendered `#2e3440` and the
+  Aurorae header `#3b4252` in a pixel-measured capture (`plan-archive.md`), so the
+  packages render on the older Plasma.
 
 Open:
 
-- `ydotool` is not installed on the Kubuntu host, and the service and udev setup in
-  `AGENTS.md` is Fedora's; the two pointer-dependent live spot-checks in `validation.md`
-  still need either that setup ported or the Fedora host.
+- `ydotool` is installed on the Kubuntu host (Ubuntu ships a user unit), but `ydotoold`
+  cannot open `/dev/uinput` (`root:input`, no ACL) until a one-time root grant; the two
+  pointer-dependent live spot-checks in `validation.md` wait on that. The service and udev
+  notes in `AGENTS.md` remain Fedora's.
 - Live Plasma here is **6.7.5**, older than the 6.8.2 baseline the suite inherits from, so
   a live review on this host exercises Breeze 6.7.5's fallback assets rather than the
-  6.8.2 copy under `upstream/`. The theme is not applied on this host yet (stock Kubuntu
-  look, `widgetStyle=Breeze`), so no live capture exists for 6.7.5.
+  6.8.2 copy under `upstream/`. `org.kde.screensaver.SetActive false` does not release a
+  fully locked 6.7.5 session, unlike the Fedora 6.8 host.

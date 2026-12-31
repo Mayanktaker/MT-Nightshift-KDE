@@ -268,13 +268,19 @@ verify-live:
 	diff -r themes/$(LIVE_STYLE) $(DESKTHEME_DIR)/$(LIVE_STYLE) >/dev/null || { echo "FAIL installed Plasma Style differs from the repo (make apply-install)"; bad=1; }; \
 	if [ -f build/style/mtnightshiftstyle.so ]; then \
 		plugin_dir="$$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)/styles"; \
-		cmp -s build/style/mtnightshiftstyle.so "$$plugin_dir/mtnightshiftstyle.so" || { echo "FAIL system plugin differs from build/style (make style-install)"; bad=1; }; \
+		if [ -f "$$plugin_dir/mtnightshiftstyle.so" ]; then \
+			cmp -s build/style/mtnightshiftstyle.so "$$plugin_dir/mtnightshiftstyle.so" || { echo "FAIL system plugin differs from build/style (make style-install)"; bad=1; }; \
+		else \
+			echo "note: no system Qt style plugin installed; Qt apps keep Breeze (make style-install needs sudo)"; \
+		fi; \
 	fi; \
 	[ $$bad -eq 0 ] && echo "live session matches the theme"
 
 # Install every variant package user-locally without changing the selection.
 apply-install:
-	install -d $(AURORAE_DIR)/MTNightshift $(AURORAE_DIR)/MTDayshift \
+	# Every target directory is created here: on a fresh account none of them
+	# exist yet, and `install` refuses a missing directory as "not a directory".
+	install -d $(SCHEME_DIR) $(AURORAE_DIR)/MTNightshift $(AURORAE_DIR)/MTDayshift \
 		$(AURORAE_DIR)/MTNordNight $(AURORAE_DIR)/MTNordDay $(AURORAE_DIR)/MTOneDarkPro
 	install -m 644 themes/aurorae/MTNightshift/* $(AURORAE_DIR)/MTNightshift/
 	install -m 644 themes/aurorae/MTDayshift/* $(AURORAE_DIR)/MTDayshift/

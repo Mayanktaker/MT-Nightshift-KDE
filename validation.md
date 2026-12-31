@@ -33,13 +33,18 @@ the decoration checks whenever Aurorae artwork is staged. `make verify-live`
 needs a session, so it runs after `make apply` instead.
 
 Two hosts are in play: the Fedora 45 target (Plasma 6.8.2, where the baseline was
-captured and `ydotool` is set up) and the Kubuntu 26.10 working host (Plasma 6.7.5,
+captured and `ydotool` is set up) and the Kubuntu 26.10 working host (`ydotool`
+installed, its daemon waiting on `/dev/uinput` access; Plasma 6.7.5,
 Qt 6.11.2, Wayland; `AGENTS.md` has the versions). `make check` is host-independent and
 green on both — the Kubuntu host has Breeze installed, so its local run keeps the
 assertions the Ubuntu CI image skips. `make verify-live` and the live spot-checks below
 describe whichever session runs them. On the Kubuntu host the live Plasma is older than
 the baseline, so anything KSvg falls back to is Breeze 6.7.5's artwork, not the 6.8.2
-copy under `upstream/` — a difference the offscreen probes cannot see.
+copy under `upstream/` — a difference the offscreen probes cannot see. A fully locked
+6.7.5 session is not released by `org.kde.screensaver.SetActive false`, so captures go
+black until it is unlocked by hand. Measuring exact tones (presence and bounding box of one
+`#rrggbb`) is reliable on a capture where radius estimation is not; the 2026-12-31
+alternate-row check used it (`plan-archive.md`).
 
 Three checks are easy to miss because they do not render anything:
 
@@ -154,6 +159,11 @@ shortcuts but are dropped by focused clients, so `Ctrl+L` cannot be synthesised.
 screenshot-based radius measurement was prototyped and discarded: on an antialiased
 capture with a shadow ring the estimate carried a systematic bias larger than the
 difference between the 10px and 15px artwork it was meant to distinguish.
+
+**Alternate selected row (2026-12-31).** Run through the plugin route
+(`QT_PLUGIN_PATH=build/style-preview QT_STYLE_OVERRIDE=MTNightshift`, no sudo) with an
+on-screen `QTreeView` in the real session. It failed — a selected odd row paints no pill —
+and is open in `PLAN.md`; the pixel evidence is in `plan-archive.md`.
 
 ## What this cannot see
 

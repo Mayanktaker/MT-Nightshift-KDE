@@ -4,6 +4,21 @@ User-visible changes to the MT Nightshift theme set. The full history is in
 `git log`; this file records what someone installing or updating the theme
 needs to know.
 
+## Unreleased
+
+### Fixed
+
+- **`make apply` failed on a fresh user account.** The user-local install never
+  created `~/.local/share/color-schemes/`, so the colour schemes could not be
+  copied on a machine that had never had a scheme installed there (the Fedora
+  development host already had the directory, which hid the gap). Every target
+  directory is now created before anything is copied.
+  directory is now created before anything is copied.
+- **`make apply` could not finish without the optional Qt style plugin.** The live
+  check treated a missing system plugin exactly like a stale one and failed, even
+  though a user-local-only install is a supported setup. A missing plugin is now a
+  note; an installed plugin that differs from the build still fails.
+ 
 ## 1.7.1
 
 ### Fixed
