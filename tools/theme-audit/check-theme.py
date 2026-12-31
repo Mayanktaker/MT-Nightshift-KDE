@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FLOOR = 4.66  # design.md: lowest permitted Foreground* ratio, with margin over AA
 NON_TEXT_FLOOR = 3.0  # design.md: outlines and indicators
+HOVER_FLOOR = 3.5  # design.md §9: hover rings sit above WCAG's 3:1 — a 1px antialiased hairline loses contrast on HiDPI
 EPS = 0.005  # allows a colour that rounds to exactly 4.66:1
 
 GROUPS = [
@@ -197,9 +198,10 @@ def audit_palette(variant: dict) -> None:
         surface = rgb(scheme[section]["BackgroundNormal"])
         for key in ("DecorationFocus", "DecorationHover"):
             ratio = contrast(rgb(scheme[section][key]), surface)
+            floor = HOVER_FLOOR if key == "DecorationHover" else NON_TEXT_FLOOR
             check(
-                f"{variant['name']} {label}/{key.removeprefix('Decoration')} ring {NON_TEXT_FLOOR}:1",
-                ratio >= NON_TEXT_FLOOR - EPS,
+                f"{variant['name']} {label}/{key.removeprefix('Decoration')} ring {floor}:1",
+                ratio >= floor - EPS,
                 f"{ratio:.2f} on {hexed(surface)}",
             )
 
@@ -269,6 +271,15 @@ def audit_metadata(variant: dict) -> str:
     check(f"{name} LAF selects its decoration", decoration == f"__aurorae__svg__{decoration_id}", decoration)
     check(f"{name} LAF selects the widget style", defaults["kdeglobals][KDE"]["widgetStyle"] == "MTNightshift",
           defaults["kdeglobals][KDE"]["widgetStyle"])
+    # Applying a variant must yield the audited palette. A custom accent makes Plasma
+    # rewrite the Selection and Decoration groups away from the scheme file (the
+    # Fedora session's live pill was never the audited one), so the defaults pin
+    # "no accent" explicitly rather than inheriting whatever the user had.
+    general = defaults["kdeglobals][General"]
+    check(f"{name} LAF pins no accent override", general.get("AccentColor", "missing") == "",
+          repr(general.get("AccentColor", "missing")))
+    check(f"{name} LAF disables accent from wallpaper", general.get("AccentColorFromWallpaper") == "false",
+          str(general.get("AccentColorFromWallpaper")))
 
     aurorae = ROOT / variant["aurorae"]
     entry = config(aurorae / "metadata.desktop")["Desktop Entry"]

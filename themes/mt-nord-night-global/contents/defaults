@@ -14,6 +14,11 @@ frameContrast=0.05
 
 [kdeglobals][General]
 ColorScheme=MT-Nord-Night
+# The scheme's own Selection and Decoration tones are the audited ones. A custom
+# accent makes Plasma rewrite those groups, so applying a variant pins "no accent"
+# and keeps the live pill the audited pill; set an accent afterwards if you want one.
+AccentColorFromWallpaper=false
+AccentColor=
 
 [plasmarc][Theme]
 name=mt-nord-night
