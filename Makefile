@@ -50,7 +50,7 @@ QT_PLUGIN_DIR := $(shell qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)
 QT_INSTALL_PREFIX := $(shell qtpaths6 --query QT_INSTALL_PREFIX 2>/dev/null)
 KSTYLE_THEME_DIR := $(QT_INSTALL_PREFIX)/share/kstyle/themes
 
-.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag pre-commit-summary apply apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live clean
+.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag pre-commit-summary apply select apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live auto-theme-install auto-theme-uninstall clean
 
 all: check
 
@@ -229,13 +229,30 @@ style-install: style
 	@echo "installed; Qt plugin: $(QT_PLUGIN_DIR)/styles; KStyle metadata: $(KSTYLE_THEME_DIR)"
 
 # Install into user-local KDE paths and select VARIANT's theme in the running
-# session. All five variants stay installed; only the selection moves.
-apply: check apply-install
+# session, after the full suite. All five variants stay installed; only the
+# selection moves.
+apply: check select
+	@echo "$(VARIANT) applied; restart the session to pick up any Padding* change"
+
+# Install and select without re-running the suite: a variant change during testing
+# and the day/night timers (auto-theme-install) go through here. Includes the two
+# steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
+select: apply-install
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
 	kwriteconfig6 --file kdeglobals --group KDE --key frameContrast 0.05
 	gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 	$(MAKE) verify-live VARIANT=$(VARIANT)
-	@echo "$(VARIANT) applied; restart the session to pick up any Padding* change"
+
+# Day/night auto-switch: two systemd user timers run `make select` for a light
+# variant in the morning and a dark one in the evening (tools/auto-theme). Times
+# and variants are overrideable: make auto-theme-install DAY_TIME=08:00 NIGHT_VARIANT=nord-night
+AUTO_THEME_DIR := tools/auto-theme
+auto-theme-install:
+	$(AUTO_THEME_DIR)/install.sh "$(CURDIR)" "$(or $(DAY_TIME),07:30)" "$(or $(NIGHT_TIME),19:00)" \
+		"$(or $(DAY_VARIANT),dayshift)" "$(or $(NIGHT_VARIANT),nightshift)"
+
+auto-theme-uninstall:
+	$(AUTO_THEME_DIR)/uninstall.sh
 
 # Thin aliases: the lookup table above is the only place a mapping is spelled out.
 apply-dayshift:

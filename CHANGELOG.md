@@ -6,6 +6,15 @@ needs to know.
 
 ## Unreleased
 
+### Added
+
+- **Day/night auto-switch.** `make auto-theme-install` sets two systemd *user* timers
+  (07:30 and 19:00 by default; `DAY_TIME`, `NIGHT_TIME`, `DAY_VARIANT`, `NIGHT_VARIANT`
+  override them) that run the new fast `make select`, which installs and selects a
+  variant without re-running the suite. `make auto-theme-uninstall` removes them.
+- **CI runs on the working distribution too**: a Kubuntu 26.10 (Plasma 6.7.5) container
+  job with Breeze and `kpackagetool6` present, next to the Fedora target job.
+
 ### Changed
 
 - **Hover rings are a step stronger on every variant.** The floor rose from 3:1 to

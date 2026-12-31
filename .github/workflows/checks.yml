@@ -4,7 +4,8 @@
 #
 # Runs the same checks the pre-commit hook runs, so the artwork cannot regress on a
 # clone where the hook was never installed. check-dpr2 additionally renders at 2x
-# and check-style renders the whole field family offscreen through the plugin.
+# and check-style renders the whole field family offscreen through the plugin. The
+# Fedora and Kubuntu jobs add the checks that need a Plasma desktop installed.
 name: theme checks
 
 on:
@@ -60,6 +61,28 @@ jobs:
 
       - name: Check the theme on the target distribution
         # Breeze is installed here, so run the assertions the Ubuntu job skips.
+        env:
+          GITHUB_ACTIONS: ""
+        run: make check
+
+  # The working host is Kubuntu 26.10 (Plasma 6.7.5). This job runs the same suite on
+  # that distribution with plasma-workspace and Breeze present, so the kpackagetool6
+  # install check and the Breeze-dependent style assertions run there on every push.
+  kubuntu:
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:26.10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt6, Plasma and Python deps
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            make cmake pkg-config g++ qt6-base-dev libgl1-mesa-dev libqt6svg6 libxml2-utils \
+            python3-numpy python3-pillow plasma-workspace breeze
+
+      - name: Check the theme on the working distribution
         env:
           GITHUB_ACTIONS: ""
         run: make check
