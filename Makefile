@@ -8,6 +8,7 @@
 # borders KWin caches until it restarts).
 
 SHELL := /bin/bash
+PYTHON := python3
 
 # Named variants: one row per look. `make apply VARIANT=nord-day` selects it,
 # `make apply-dayshift` and friends are aliases over the same variable.
@@ -50,7 +51,7 @@ QT_PLUGIN_DIR := $(shell qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)
 QT_INSTALL_PREFIX := $(shell qtpaths6 --query QT_INSTALL_PREFIX 2>/dev/null)
 KSTYLE_THEME_DIR := $(QT_INSTALL_PREFIX)/share/kstyle/themes
 
-.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag pre-commit-summary apply select apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live auto-theme-install auto-theme-uninstall clean
+.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag pre-commit-summary apply select apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live auto-theme-install auto-theme-uninstall gtk-apply gtk-restore check-gtk clean
 
 all: check
 
@@ -130,6 +131,7 @@ check:
 	$(MAKE) check-kpackages
 	$(MAKE) check-math
 	$(MAKE) check-style
+	$(MAKE) check-gtk
 	@echo "all theme checks passed"
 
 # Install every Look-and-Feel package into a throwaway XDG_DATA_HOME, which is
@@ -239,9 +241,23 @@ apply: check select
 # steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
 select: apply-install
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
+	$(MAKE) gtk-apply VARIANT=$(VARIANT)
 	kwriteconfig6 --file kdeglobals --group KDE --key frameContrast 0.05
 	gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 	$(MAKE) verify-live VARIANT=$(VARIANT)
+
+# GTK hookup: Firefox, Chrome and Flatpak apps follow the Breeze GTK theme that matches
+# the variant's light or dark side (tools/gtk/apply-gtk.py edits two keys, keeps a
+# backup). check-gtk proves the file generation without a session.
+gtk-apply:
+	$(PYTHON) tools/gtk/apply-gtk.py $(VARIANT)
+
+gtk-restore:
+	$(PYTHON) tools/gtk/apply-gtk.py --restore
+
+check-gtk:
+	$(PYTHON) tools/gtk/apply-gtk.py nightshift --check build/gtk-check/nightshift
+	$(PYTHON) tools/gtk/apply-gtk.py dayshift --check build/gtk-check/dayshift
 
 # Day/night auto-switch: two systemd user timers run `make select` for a light
 # variant in the morning and a dark one in the evening (tools/auto-theme). Times

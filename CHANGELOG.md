@@ -12,6 +12,11 @@ needs to know.
   (07:30 and 19:00 by default; `DAY_TIME`, `NIGHT_TIME`, `DAY_VARIANT`, `NIGHT_VARIANT`
   override them) that run the new fast `make select`, which installs and selects a
   variant without re-running the suite. `make auto-theme-uninstall` removes them.
+- **GTK applications follow the variant.** `make select` and `make apply` now point
+  GTK 3 and 4 (Firefox, Chrome, Flatpak apps) at the Breeze GTK theme matching the
+  variant's light or dark side by editing two keys in `settings.ini`; everything KDE's
+  own GTK integration wrote stays, the previous files are kept, and `make gtk-restore`
+  puts them back. The Breeze GTK theme is used as installed, never copied.
 - **CI runs on the working distribution too**: a Kubuntu 26.10 (Plasma 6.7.5) container
   job with Breeze and `kpackagetool6` present, next to the Fedora target job.
 
