@@ -48,14 +48,29 @@ QColor blend(const QColor &first, const QColor &second, qreal t)
                             mix(first.blueF(), second.blueF()));
 }
 
-// Moves an accent towards white or black until it clears the contrast target.
+// Moves an accent towards white or black until it clears the contrast target, in
+// HSV so hue and saturation survive the climb: a plain RGB blend towards white
+// bleeds chroma, and the muted Nord accents turned grey (#7E8EA1, blue margin 35)
+// instead of reading as accent rings. Dark surfaces raise value, light ones lower
+// it; when value is pinned the climb falls back to the blend, and a grey accent
+// simply lightens or darkens, which keeps the function finite.
 QColor readableAccent(const QColor &accent, const QColor &surface, qreal target)
 {
     QColor current = accent;
+    bool lighten = relativeLuminance(surface) < 0.5;
     for (int step = 0; step < 8 && contrastRatio(current, surface) < target; ++step) {
-        const QColor lighter = blend(current, Qt::white, 0.2);
-        const QColor darker = blend(current, Qt::black, 0.2);
-        current = contrastRatio(lighter, surface) >= contrastRatio(darker, surface) ? lighter : darker;
+        QColor next = current.toHsv();
+        int h = 0, s = 0, v = 0;
+        next.getHsv(&h, &s, &v);
+        const int moved = lighten ? qMin(255, int(v * 1.25) + 1) : qMax(0, int(v * 0.8) - 1);
+        if (moved == v) {
+            // Value is pinned at white or black (One Dark Pro's accent already sits at
+            // V=255): only a blend that gives up some chroma can still move it.
+            current = lighten ? blend(current, Qt::white, 0.2) : blend(current, Qt::black, 0.2);
+            continue;
+        }
+        next.setHsv(h, s, moved);
+        current = next;
     }
     return current;
 }

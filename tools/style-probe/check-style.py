@@ -750,26 +750,36 @@ def main() -> int:
                   f"{radius}px (want {expected}px)")
 
     # Keyboard-focus pill: accent ring, pill-rounded, inset; hidden when selected.
-    ring = np.array(Image.open(outdir / "focus-pill.png").convert("RGB")).astype(int)
-    blue = (ring[:, :, 2] > ring[:, :, 0] + 60) & (ring.sum(axis=2) > 60)
-    ys, xs = np.where(blue)
+    # The ring is the only ink on the transparent canvas, so its geometry comes from
+    # the alpha channel, and its hue must keep at least a third of the accent's own
+    # blue margin — a hard B-R threshold was vacuous on the muted Nord and light
+    # schemes, where three stray antialiased pixels passed for a ring.
+    def ring_ink(path):
+        img = np.array(Image.open(path).convert("RGBA"))
+        return img[:, :, 3] > 10, img[:, :, :3].astype(int)
+
+    ink, ring = ring_ink(outdir / "focus-pill.png")
+    ys, xs = np.where(ink)
     ring_ok = len(ys) > 0
     detail = "no ring"
     if ring_ok:
         left_inset = int(xs.min())
         rec = []
-        for row in range(blue.shape[0]):
-            cols = np.where(blue[row])[0]
+        for row in range(ink.shape[0]):
+            cols = np.where(ink[row])[0]
             if len(cols):
                 rec.append(int(cols.min()) - left_inset)
         deepest = max(rec) if rec else 0
-        ring_ok = left_inset >= 3 and deepest >= 5
-        detail = f"inset={left_inset} taper={deepest}"
+        tone = ring[ys, xs].mean(axis=0)
+        blue_margin = int(tone[2] - tone[0])
+        accent = scheme["accent_rgb"]
+        need = max(10, (accent[2] - accent[0]) // 3)
+        ring_ok = left_inset >= 3 and deepest >= 5 and blue_margin >= need
+        detail = f"inset={left_inset} taper={deepest} blue={blue_margin} (want >= {need})"
     check("focus pill ring", ring_ok, detail)
 
-    selected_focus = np.array(Image.open(outdir / "focus-pill-selected.png").convert("RGB")).astype(int)
-    suppressed = int(((selected_focus[:, :, 2] > selected_focus[:, :, 0] + 60)).sum()) == 0
-    check("focus ring hidden when selected", suppressed)
+    selected_ink, _ = ring_ink(outdir / "focus-pill-selected.png")
+    check("focus ring hidden when selected", not selected_ink.any(), f"ink px={int(selected_ink.sum())}")
 
     listview = np.array(Image.open(outdir / "itemview-selected.png").convert("RGB")).astype(int)
     hi_blue = (listview[:, :, 2] > listview[:, :, 0] + 60)

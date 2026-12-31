@@ -108,6 +108,11 @@ int main(int argc, char **argv)
     const QColor already(240, 240, 240);
     check("readableAccent leaves a sufficient accent alone",
           mtstyle::readableAccent(already, surface, 3.0) == already);
+    // The climb must keep the accent's character: a blue lifted to 3.5:1 on a dark
+    // surface stays blue-dominant instead of washing out to grey.
+    const QColor liftedBlue = mtstyle::readableAccent(QColor(93, 114, 138), QColor(46, 52, 64), 3.5);
+    check("readableAccent keeps the accent's blue margin", liftedBlue.blue() - liftedBlue.red() >= 40,
+          QStringLiteral("%1 margin %2").arg(liftedBlue.name()).arg(liftedBlue.blue() - liftedBlue.red()));
     const QColor impossible = mtstyle::readableAccent(surface, surface, 21.0);
     check("readableAccent stays finite when the target is unreachable",
           impossible.isValid() && ratio(impossible, surface) > 1.0,
