@@ -4,7 +4,7 @@ User-visible changes to the MT Nightshift theme set. The full history is in
 `git log`; this file records what someone installing or updating the theme
 needs to know.
 
-## Unreleased
+## 1.8.0 - 2027-01-01
 
 ### Added
 
