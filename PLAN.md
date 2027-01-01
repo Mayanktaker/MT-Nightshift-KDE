@@ -12,6 +12,11 @@ the current state rather than the history.
   focus ring). Everything they would confirm is already asserted offscreen, so these are a
   spot-check on the composited result, not the only evidence. The procedure is written out in
   `validation.md` §"Live spot-checks" so each takes seconds instead of guesswork.
+  **Update 2027-01-01:** the pointer tooling now works on the Kubuntu host
+  (`tools/live-check/`, udev rules installed, uinput ACL per boot). The menu surface
+  measured live (six rows, inset separators, rounded corners) and the idle path-bar pill
+  matched the style; the hover pill, the tooltip and the editable-ring pixels are the
+  remaining seconds-long glances — see `validation.md` §"Live tooling and partial pass".
   **Why they are still open:** injected pointer events land but carry several pixels of
   accumulated error (fine for "somewhere in this window", not for a specific applet or a 24px
   menu button), and injected key events reach KWin's global shortcuts but not focused clients,
