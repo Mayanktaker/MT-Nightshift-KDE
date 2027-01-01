@@ -213,3 +213,29 @@ offscreen suite cannot see it; the item is open in `PLAN.md`. Captures, the prob
 `column.py`) are under `~/.local/state/mt-dark-kde/live-test-2026-12-31/` on the Kubuntu
 host. Exact-tone presence and bounding boxes proved reliable on a capture where radius
 estimation had not.
+
+## Alternate-row defect: found 2026-12-31, closed 2027-01-01
+
+Found by the live check above. Two causes: `CE_ItemViewItem` handed Breeze an option that
+still carried the `Alternate` feature, so its `AlternateBase` band was repainted over the
+pill (the live symptom), and the plugin never read `Selection.BackgroundAlternate`
+because `QPalette` has no such role — the tone lived in the scheme file only.
+
+Fixed test-first. `render-fields.cpp` renders `item-selected-alternate` (primitive) and
+`item-ce-selected-alternate` (content route), both selected with `Alternate`; `check-style.py`
+expects the scheme's alternate tone at the centre. Before the fix the content route measured
+`(10,11,13)` — Nightshift's `AlternateBase` — where `(23,78,112)` was wanted. After: green on
+all five, with the real-tree grabs `itemview-alternate-selected` (alternate tone, 4451 px)
+and `itemview-even-selected` (Selection tone, 4409 px). The scheme file is resolved through
+the kdeglobals cascade: the first live run painted `#4C6B91` because the resolver read only
+`~/.config/kdeglobals`, where Plasma 6.7 keeps the expanded colour groups and `ColorSchemeHash`
+— the name sits in `~/.config/kdedefaults/kdeglobals`. With the cascade, the live Nord Day
+odd row rendered `#405A79` at y=392..413 (capture `fixed2-rows-1.png` on the Kubuntu host,
+`~/.local/state/mt-dark-kde/live-test-2026-12-31/captures/`).
+
+Found along the way and also closed: the focus-pill ring assertion passed vacuously on
+Nord Night (three stray antialiased pixels met a hard B−R>60 mask), and `readableAccent`
+climbed by blending toward white, which bleeds chroma. Rings now climb in HSV; the
+assertion reads the ring from alpha and requires a third of the accent's blue margin;
+`check-math` pins both the INI reader and the blue margin.
+

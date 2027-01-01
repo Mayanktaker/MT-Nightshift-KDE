@@ -44,7 +44,44 @@ make apply-dayshift       # Applies MT Dayshift
 make apply-nord-night     # Applies MT Nord Night
 make apply-nord-day       # Applies MT Nord Day
 make apply-one-dark-pro   # Applies MT One Dark Pro
+
+# Switch without re-running the suite (the apply targets above run it first)
+make select VARIANT=nord-day
+
+# Add an accent preset on top of a variant (Qt/KDE palette; Plasma Style and
+# decoration keep the variant). Presets: nightshift/amber, dayshift/teal, nord-night/frost.
+make select VARIANT=nightshift ACCENT=amber
 ```
+
+`make select` also points GTK 3/4 applications at the Breeze GTK theme matching the variant's
+light or dark side (`gtk-apply`; `make gtk-restore` puts the previous `settings.ini` files back).
+
+### GTK applications
+
+Firefox, Chrome and Flatpak apps follow GTK, not Plasma. The suite edits two keys in
+`~/.config/gtk-3.0/settings.ini` and `gtk-4.0/settings.ini` — `gtk-theme-name`
+(`Breeze` or `Breeze-Dark`, from the `breeze-gtk-theme` package) and
+`gtk-application-prefer-dark-theme` — and leaves everything KDE's own GTK integration wrote
+in place. A pristine copy is kept under `~/.local/state/mt-dark-kde/gtk-backup-<date>/`.
+A full CSS theme in the suite's palette is not shipped: breeze-gtk is a KDE project under
+its own licences and is used as installed, never copied.
+
+### Day/night auto-switch (optional)
+
+```bash
+make auto-theme-install                               # 07:30 dayshift, 19:00 nightshift
+make auto-theme-install DAY_TIME=08:00 NIGHT_VARIANT=nord-night
+make auto-theme-uninstall
+```
+
+Two systemd **user** timers run `make select`; they fire only while you are logged in.
+
+### Lock screen, splash and SDDM
+
+On Plasma 6.7 the lock screen follows the Plasma Style (no Look-and-Feel package can
+theme it), there is no start-up splash to theme, and SDDM themes are system-wide
+(`/usr/share/sddm/themes`, root to install). The suite therefore ships neither; a
+palette-matched SDDM theme remains an open item in `PLAN.md`.
 
 #### Installing the C++ Qt Widgets Style Plugin (Optional but Recommended)
 

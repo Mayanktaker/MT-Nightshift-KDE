@@ -20,7 +20,6 @@ the current state rather than the history.
   shadow ring (the measured value carried a systematic bias larger than the difference between
   the 10px and 15px art it was meant to tell apart), and an instrument that is wrong in that
   direction is worse than a documented eyeball check. On the Kubuntu host (2026-12-31) `ydotool` is installed but `ydotoold` could not open `/dev/uinput` without a root grant, and the session auto-locked before the pointer stage, so both stay open.
-- [ ] **A selected alternate row draws no pill** (found live on Kubuntu 26.10, 2026-12-31, in a session with no custom `AccentColor`). Through the plugin on the real session, a `QTreeView` with `alternatingRowColors` paints the `#84A5C6` pill on a selected even row and **plain Base on a selected odd row** — no `#93B3D1`, no pill at all. Nothing in `application-style/src` reads `Alternate`, and `check-style.py` never renders an alternate row, which is why `make check` is green while the live result is wrong. Evidence and reproduction: `plan-archive.md` §"Live alternate-row check (2026-12-31)". The fix needs the offscreen assertion first (an alternate selected row must paint the `Selection.BackgroundAlternate` pill), then the paint-order change; `make style-preview APP=<probe>` verifies it live without sudo.
 
 ## Five named variants (2026-11-17)
 
@@ -117,3 +116,43 @@ Open:
   a live review on this host exercises Breeze 6.7.5's fallback assets rather than the
   6.8.2 copy under `upstream/`. `org.kde.screensaver.SetActive false` does not release a
   fully locked 6.7.5 session, unlike the Fedora 6.8 host.
+
+## Enhancements (2027-01-01)
+
+Closed on the Kubuntu working host, every item with its own gate:
+
+- **Alternate-row defect** (the item above, found 2026-12-31): fixed with the assertion
+  written first — `CE_ItemViewItem` drops the `Alternate` feature while the pill owns the
+  row, and the pill takes `Selection.BackgroundAlternate` from the active scheme file
+  through the kdeglobals cascade. Red on the content route, green on all five schemes,
+  and confirmed live (Nord Day odd row `#405A79`); evidence in `plan-archive.md`.
+- **Hover floor 3.5:1** on Window and Button (`kOutlineContrast`, `HOVER_FLOOR`), with
+  Dayshift, Nord Day and One Dark Pro re-toned (lowest 3.60). Ring colours now climb in
+  HSV so they stay accent-blue; the focus-pill assertion reads ink from alpha and
+  requires a third of the accent's blue margin (it had passed on three stray pixels).
+- **No accent override**: all five Global Themes pin `AccentColor` empty and
+  `AccentColorFromWallpaper=false`; the audit asserts it.
+- **Accent presets**: `tools/accents/build-accents.py` derives Nightshift Amber, Dayshift
+  Teal and Nord Night Frost with every floor enforced; `make select ACCENT=` applies one;
+  drift-checked and audited.
+- **GTK hookup**: `gtk-apply`/`gtk-restore` edit two `settings.ini` keys per variant
+  (`Breeze`/`Breeze-Dark`), keep a pristine copy, and are wired into `select`; `check-gtk`
+  proves the generation.
+- **Day/night auto-switch**: `make select` (install + select + verify-live without the
+  suite) and two systemd user timers (`make auto-theme-install` / `-uninstall`).
+- **CI on the working distribution**: a Kubuntu 26.10 container job with Breeze and
+  `kpackagetool6`, next to the Fedora target job.
+- **`make apply` on a fresh account and without the optional plugin** (2026-12-31).
+
+Open, with the reason:
+
+- **SDDM theme and logout dialog artwork.** SDDM themes are system-wide (`/usr/share/sddm/themes`,
+  root to install) and the logout dialog is `contents/logout` artwork — both are real
+  artwork tasks, not config, and nothing ships them half-done. The lock screen already
+  follows the Plasma Style; there is no splash in Plasma 6.
+- **Full accent variants** (Plasma Style and decoration in the accent too) are the existing
+  add-a-variant procedure; the presets cover the Qt/KDE palette only.
+- **The two pointer spot-checks** above still wait on `/dev/uinput` access for `ydotoold`.
+- **Dolphin 26.08's default view mode** is not settable through `[General] ViewMode` (ignored
+  as int and as enum name); the alternate-row check uses a real `QTreeView` instead.
+

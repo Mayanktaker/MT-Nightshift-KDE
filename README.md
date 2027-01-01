@@ -19,9 +19,13 @@ A modern, sculptured evolution of KDE Breeze for KDE Plasma 6. Built around **Ni
   - Rounded list and sidebar delegate backgrounds in QQC2 Desktop Style applications, including Discover, through `PE_PanelItemViewRow` and `CE_ItemViewItem`.
   - Borderless, rounded path bar in Dolphin (`KUrlNavigator`) with focus ring.
   - Slim 12px scrollbar gutters across all Qt applications (the handle widens 2px on hover) with clean sidebar gutter suppression in Dolphin.
+  - Alternating lists: a selected odd row wears the scheme's `Selection.BackgroundAlternate` (a darker step on Nightshift, Dayshift and Nord Day, a lighter one on Nord Night and One Dark Pro) instead of losing its selection.
 - **Plasma 6 Desktop Theme & Popups**: Breeze's 6px panel and dialog frames, a 14px popup frame (`widgets/background`), and high-contrast widget styling. Kirigami-owned popup/menu corner radii remain KDE-controlled.
 - **20 Palette-Matched Abstract Wallpapers**: High-definition, text-free abstract wallpapers for all 5 variants across 16:9 Full HD (`1920x1080`), 32:9 Dual-FHD (`3840x1080`), 32:9 Dual-QHD (`5120x1440`), and 16:9 4K UHD (`3840x2160`).
-- **Rigorous Contrast & Accessibility Standards**: All variants enforce WCAG AA text contrast floors (minimum 4.66:1) and strong UI element contrast (minimum 3.0:1) verified via automated testing.
+- **Rigorous Contrast & Accessibility Standards**: All variants enforce WCAG AA text contrast floors (minimum 4.66:1), strong UI element contrast (minimum 3.0:1) and 3.5:1 hover rings, verified via automated testing; every accent preset is held to the same floors.
+- **Accent Presets**: `make select VARIANT=nightshift ACCENT=amber` (also Dayshift Teal, Nord Night Frost) re-colours the Qt/KDE palette — selection, focus, hover and links — from one accent; the presets are generated, never hand-edited, and an accent that cannot meet the contrast floors is refused.
+- **GTK Applications Follow the Variant**: Firefox, Chrome and Flatpak apps get the Breeze GTK theme matching the variant's light or dark side; two `settings.ini` keys change, everything KDE wrote stays, and `make gtk-restore` undoes it.
+- **Day/Night Auto-Switch (optional)**: `make auto-theme-install` adds two systemd user timers that run `make select` for a light variant in the morning and a dark one in the evening.
 
 ---
 
@@ -43,8 +47,10 @@ See **[INSTALL.md](INSTALL.md)** for prerequisites, the one-command install, per
 selection, manual installation, the plugin build, uninstall targets and troubleshooting.
 
 ```bash
-make apply VARIANT=nightshift   # install all five variants and select one
+make apply VARIANT=nightshift   # install all five variants and select one (runs the suite first)
+make select VARIANT=nord-day    # switch without the suite; ACCENT=frost adds an accent preset
 make verify-live VARIANT=nightshift
+make auto-theme-install         # optional day/night timers (auto-theme-uninstall)
 make uninstall                  # user-local packages
 make style-uninstall            # the system plugin (sudo)
 ```
@@ -89,7 +95,9 @@ What `make check` asserts:
 - **Button Palette Audit**: Proves all 5 buttons and 8 interaction states match each variant's color scheme (`tools/decoration-probe/check-buttons.py`).
 - **Package Integrity & Contrast**: Confirms byte-identical palette copies across packages and verifies that all 64 text/surface pairs meet or exceed the 4.66:1 contrast floor (`tools/theme-audit/check-theme.py`).
 - **Wallpapers Verification**: Validates file presence, exact target dimensions, and PNG optimization (`tools/wallpapers/build-wallpapers.py --check`).
-- **Qt Style Probe**: Offscreen Qt probe rendering test widgets through the built plugin and asserting shared 10px control / 15px popup tapers, hover and 1px focus outlines, on-pill label contrast for tabs, the tonal checked tool button with its icon at 3:1, tab idle/hover steps, the inset menu separator, split-ink meter labels at 0% and partial fill, 12px scrollbar gutters with a hover-widening handle, keyboard-only focus rings and 120 ms state fades (`tools/style-probe/check-style.py`).
+- **Qt Style Probe**: Offscreen Qt probe rendering test widgets through the built plugin and asserting shared 10px control / 15px popup tapers, hover and 1px focus outlines, on-pill label contrast for tabs, the tonal checked tool button with its icon at 3:1, tab idle/hover steps, the inset menu separator, split-ink meter labels at 0% and partial fill, 12px scrollbar gutters with a hover-widening handle, keyboard-only focus rings, 120 ms state fades and alternate selected rows — through both paint routes and a real tree with alternating rows (`tools/style-probe/check-style.py`).
+- **Accent Presets**: every generated preset clears the base floors (text 4.66:1, hover 3.5:1, selection 3:1 against Window) and changes only accent roles; `build-accents.py --check` fails on drift.
+- **GTK Settings**: `check-gtk` generates the settings files for a dark and a light variant and verifies them without a session.
 - **Shipped Frame Geometry**: Reads the top-left corner path of the panel, dialog and popup frames in every variant and asserts 6px / 6px / 14px, so the artwork cannot drift from the documentation.
 - **Colour Maths**: Unit checks for blending, contrast and palette-group selection, including the out-of-range inputs the image probe cannot reach (`tools/style-probe/check-math.cpp`).
 - **Look-and-Feel Packages**: Installs each of the five packages into a temporary `XDG_DATA_HOME` with `kpackagetool6`; the check prints an explicit skip when the tool is unavailable.
@@ -137,6 +145,9 @@ Release package archives are accompanied by `dist/SHA256SUMS`; verify both the a
 │   ├── mt-*-global/         # Plasma Look-and-Feel metadata packages
 │   └── mt-*/                # Plasma desktop theme assets (widgets, dialogs)
 ├── tools/
+│   ├── accents/            # Accent-preset scheme generator (drift-checked)
+│   ├── auto-theme/         # Day/night systemd user timers
+│   ├── gtk/                # GTK 3/4 settings hookup (Breeze GTK by variant)
 │   ├── decoration-probe/    # Aurorae SVG generator, probe, and button validator
 │   ├── packaging/           # KDE Store and release tarball packaging tooling
 │   ├── plasma-theme/        # Plasma dialog and applet frame generators
