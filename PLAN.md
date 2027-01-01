@@ -163,3 +163,36 @@ Open, with the reason:
 - **Dolphin 26.08's default view mode** is not settable through `[General] ViewMode` (ignored
   as int and as enum name); the alternate-row check uses a real `QTreeView` instead.
 
+## Enhancement cycle 2 (2027-01-01)
+
+From the 1.8.0 review table, this cycle attempts:
+
+- [x] **Three more accent presets** (nightshift/teal, nord-day/rose, one-dark-pro/green) —
+  generated, audited at the base floors, wired into `ACCENT=`.
+- [x] **Konsole colour schemes for every scheme** (variants and presets) — generated,
+  installed user-locally by `apply-install`, drift-checked in `make check`.
+- [x] **Live-glance tools** — `tools/live-check/tooltip-sweep.sh` and `ring-check.sh` on
+  top of `aim.sh`; they drive the real session and leave captures for the eyeball.
+- [x] **Hover-pill investigation** — answered: a live Widgets QMenu paints through the
+  style (style name verified, one 18%-ink hover cue observed), and the plasmashell QQC2
+  menu paints separators/corners but its row hover was not captured before the popup
+  closed itself. Offscreen, both menu-hover paths are asserted with exact tones. A
+  reliable live capture needs a hand at the mouse — documented in `validation.md`.
+- [x] **Accent wallpapers — deferred**: the wallpaper generator takes palette blocks
+  per variant, but accent-tinted variants mean a design pass over the source masters
+  and roughly 30 MB of new PNGs at four resolutions; a design decision, not a code one.
+- [ ] **12px corner bodies for panels and dialogs — deferred with a recipe:**
+  `round-panel-corners.py` already takes the radius (applet/panel side is a parameter),
+  but `dialog-frame.py` builds its corners from the tooltip's 6px construction, so a
+  12px dialog needs new 12px corner-body sources first; then design.md §6/§8, the
+  `check-style.py` 6/6/14 assertions, `check-dpr2` and the light+dark live review all
+  move together. Two earlier slice-resize attempts shipped defects, which is why this
+  is a whole-session item, not a parameter flip.
+- [x] **`make bump VERSION=x.y.z`** — one target edits every manifest and the plugin
+  `project()` and verifies through `build-packages.py --version` (tested forward,
+  backward and refused-empty).
+
+Deferred, with reasons: per-variant screenshots (session time; the instruments now
+exist), SDDM/logout artwork (needs artwork design and a root install path), Plasma 6.8
+regression pass (the target has not moved yet).
+

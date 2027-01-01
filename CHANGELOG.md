@@ -15,6 +15,10 @@ needs to know.
   generated and audited like the rest.
 - **`make bump VERSION=x.y.z`** edits every manifest and the plugin version in one
   verified step.
+- **Live-check instruments in the repo**: `tools/live-check` aims the pointer via
+  KWin's true cursor position and ships a task-icon tooltip sweep and a path-bar
+  ring check, so the two manual spot-checks are one command plus a glance at the
+  saved captures.
 
 
 ## 1.8.0 - 2027-01-01

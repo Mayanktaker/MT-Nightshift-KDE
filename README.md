@@ -26,6 +26,7 @@ A modern, sculptured evolution of KDE Breeze for KDE Plasma 6. Built around **Ni
 - **Accent Presets**: `make select VARIANT=nightshift ACCENT=amber` (also Dayshift Teal, Nord Night Frost) re-colours the Qt/KDE palette — selection, focus, hover and links — from one accent; the presets are generated, never hand-edited, and an accent that cannot meet the contrast floors is refused.
 - **GTK Applications Follow the Variant**: Firefox, Chrome and Flatpak apps get the Breeze GTK theme matching the variant's light or dark side; two `settings.ini` keys change, everything KDE wrote stays, and `make gtk-restore` undoes it.
 - **Day/Night Auto-Switch (optional)**: `make auto-theme-install` adds two systemd user timers that run `make select` for a light variant in the morning and a dark one in the evening.
+- **Terminal Support**: Konsole colour schemes are generated for every variant and accent preset and installed user-locally; pick one per profile under Konsole → Edit Profile → Appearance.
 
 ---
 

@@ -53,7 +53,10 @@ make select VARIANT=nord-day
 make select VARIANT=nightshift ACCENT=amber
 ```
 
-`make select` sets the system widget style to `MTNightshift` and yields exactly the audited palette: it clears a custom accent colour (with a
+`make select` also installs the generated **Konsole colour schemes**
+(`~/.local/share/konsole/MT-*.colorscheme`) — pick one per profile under
+Konsole → Edit Profile → Appearance. It sets the system widget style to `MTNightshift`
+and yields exactly the audited palette: it clears a custom accent colour (with a
 note — set one again afterwards if you want it), pins `AccentColorFromWallpaper=false` and
 re-applies the scheme, because Plasma 6.7's `plasma-apply-lookandfeel` only takes the colour
 scheme name from a Global Theme. It then points GTK 3/4 applications at the Breeze GTK theme
