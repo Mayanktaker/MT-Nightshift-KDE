@@ -258,8 +258,8 @@ apply: check select
 # steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
 select: apply-install
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
-$(if $(ACCENT),	plasma-apply-colorscheme $(LIVE_ACCENT_SCHEME)
-)	$(MAKE) gtk-apply VARIANT=$(VARIANT)
+	$(if $(ACCENT),plasma-apply-colorscheme $(LIVE_ACCENT_SCHEME),)
+	$(MAKE) gtk-apply VARIANT=$(VARIANT)
 	kwriteconfig6 --file kdeglobals --group KDE --key frameContrast 0.05
 	gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 	$(MAKE) verify-live VARIANT=$(VARIANT)
