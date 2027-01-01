@@ -130,8 +130,10 @@ Closed on the Kubuntu working host, every item with its own gate:
   Dayshift, Nord Day and One Dark Pro re-toned (lowest 3.60). Ring colours now climb in
   HSV so they stay accent-blue; the focus-pill assertion reads ink from alpha and
   requires a third of the accent's blue margin (it had passed on three stray pixels).
-- **No accent override**: all five Global Themes pin `AccentColor` empty and
-  `AccentColorFromWallpaper=false`; the audit asserts it.
+- **No accent override**: the Global Themes declare the pins and `make select` enforces
+  them (Plasma 6.7's `plasma-apply-lookandfeel` applies only `ColorScheme` from a defaults
+  file, so the Makefile clears a custom accent, writes `AccentColorFromWallpaper=false`
+  and re-applies the scheme); the audit asserts the declared pins, `verify-live` the live ones.
 - **Accent presets**: `tools/accents/build-accents.py` derives Nightshift Amber, Dayshift
   Teal and Nord Night Frost with every floor enforced; `make select ACCENT=` applies one;
   drift-checked and audited.

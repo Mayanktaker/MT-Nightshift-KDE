@@ -258,7 +258,11 @@ apply: check select
 # steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
 select: apply-install
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
-	$(if $(ACCENT),plasma-apply-colorscheme $(LIVE_ACCENT_SCHEME),)
+	@accent=$$(kreadconfig6 --file kdeglobals --group General --key AccentColor --default none); \
+	[ "$$accent" = none ] || echo "note: cleared custom AccentColor $$accent so the audited palette applies; set one again afterwards if you want it"; \
+	kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete; \
+	kwriteconfig6 --file kdeglobals --group General --key AccentColorFromWallpaper false
+	plasma-apply-colorscheme $(want_scheme)
 	$(MAKE) gtk-apply VARIANT=$(VARIANT)
 	kwriteconfig6 --file kdeglobals --group KDE --key frameContrast 0.05
 	gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
@@ -311,6 +315,9 @@ verify-live:
 	[ "$$seam" = "0.05" ] || { echo "FAIL [KDE] frameContrast=$$seam, want 0.05 (make apply)"; bad=1; }; \
 	scheme=$$(kreadconfig6 --file kdeglobals --group General --key ColorScheme --default none); \
 	[ "$$scheme" = "$(want_scheme)" ] || { echo "FAIL active scheme=$$scheme, want $(want_scheme)"; bad=1; }; \
+	accent=$$(kreadconfig6 --file kdeglobals --group General --key AccentColor --default none); \
+	[ "$$accent" = none ] || { echo "FAIL custom AccentColor=$$accent overrides the audited palette (make select clears it)"; bad=1; }; \
+	[ "$$(kreadconfig6 --file kdeglobals --group General --key AccentColorFromWallpaper --default unset)" = false ] || { echo "FAIL AccentColorFromWallpaper is not false"; bad=1; }; \
 	style=$$(kreadconfig6 --file plasmarc --group Theme --key name --default none); \
 	[ "$$style" = "$(LIVE_STYLE)" ] || { echo "FAIL Plasma Style=$$style, want $(LIVE_STYLE)"; bad=1; }; \
 	decoration=$$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme --default none); \
@@ -349,8 +356,12 @@ apply-install:
 	done
 	@set -e; for package in mt-nightshift-global mt-dayshift-global \
 			mt-nord-night-global mt-nord-day-global mt-one-dark-pro-global; do \
-		kpackagetool6 --type Plasma/LookAndFeel -i themes/$$package || \
+		id=com.mayanktaker.$${package%-global}.desktop; \
+		if kpackagetool6 --type Plasma/LookAndFeel --list 2>/dev/null | grep -qx "$$id"; then \
 			kpackagetool6 --type Plasma/LookAndFeel -u themes/$$package; \
+		else \
+			kpackagetool6 --type Plasma/LookAndFeel -i themes/$$package; \
+		fi; \
 	done
 
 # Remove every package apply-install placed in the user's home. The active

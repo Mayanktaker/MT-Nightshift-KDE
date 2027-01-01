@@ -34,10 +34,13 @@ needs to know.
   3.5:1 on both window and button surfaces: One Dark Pro and Nord Day measured 3.05
   and 3.31, too thin for a 1px antialiased hairline on HiDPI. Dayshift, Nord Day and
   One Dark Pro ship a lifted `DecorationHover`; the Qt style's hover ring follows.
-- **Applying a variant now yields exactly the audited palette.** Each Global Theme
-  pins "no accent override" (`AccentColor` empty, `AccentColorFromWallpaper=false`):
-  a custom accent made Plasma rewrite the selection and focus tones, so the live
-  pill was never the audited one. Set an accent *after* applying if you want one.
+- **Applying a variant now yields exactly the audited palette.** `make apply` and
+  `make select` clear a custom accent (with a note), pin `AccentColorFromWallpaper=false`
+  and re-apply the scheme so kdeglobals' colour groups come from the audited file; a
+  custom accent made Plasma rewrite the selection and focus tones, so the live pill
+  was never the audited one. The Global Theme defaults declare the same pins, but
+  Plasma 6.7's `plasma-apply-lookandfeel` applies only `ColorScheme` from them. Set
+  an accent *after* applying if you want one; `make verify-live` checks the pins.
 
 ### Fixed
 

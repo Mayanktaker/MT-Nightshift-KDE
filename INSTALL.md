@@ -53,8 +53,12 @@ make select VARIANT=nord-day
 make select VARIANT=nightshift ACCENT=amber
 ```
 
-`make select` also points GTK 3/4 applications at the Breeze GTK theme matching the variant's
-light or dark side (`gtk-apply`; `make gtk-restore` puts the previous `settings.ini` files back).
+`make select` also yields exactly the audited palette: it clears a custom accent colour (with a
+note — set one again afterwards if you want it), pins `AccentColorFromWallpaper=false` and
+re-applies the scheme, because Plasma 6.7's `plasma-apply-lookandfeel` only takes the colour
+scheme name from a Global Theme. It then points GTK 3/4 applications at the Breeze GTK theme
+matching the variant's light or dark side (`gtk-apply`; `make gtk-restore` puts the previous
+`settings.ini` files back).
 
 ### GTK applications
 
