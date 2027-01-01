@@ -107,7 +107,7 @@ release-check: check
 # Usage: make bump VERSION=1.9.0
 bump:
 	@test -n "$(VERSION)" || { echo "usage: make bump VERSION=x.y.z"; exit 1; }
-	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must be x.y.z"; exit 1; }
+	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION must be x.y.z"; exit 1; }
 	@old=$$(./tools/packaging/build-packages.py --version); \
 	[ -n "$$old" ] || { echo "manifests disagree; fix the versions first"; exit 1; }; \
 	[ "$$old" != "$(VERSION)" ] || { echo "already at $(VERSION)"; exit 1; }; \
