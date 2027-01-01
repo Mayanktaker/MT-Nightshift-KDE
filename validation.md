@@ -160,6 +160,28 @@ screenshot-based radius measurement was prototyped and discarded: on an antialia
 capture with a shadow ring the estimate carried a systematic bias larger than the
 difference between the 10px and 15px artwork it was meant to distinguish.
 
+**Live tooling and partial pass (2027-01-01, Kubuntu host).** The pointer tooling this
+host lacked is now in place: `ydotoold` runs as the user unit, and the two udev rules
+documented for Fedora (`60-ydotool-uaccess.rules`, `61-ydotool-input-class.rules` with
+`ID_INPUT_MOUSE=1`) plus a per-boot `sudo setfacl -m u:$USER:rw /dev/uinput` make KWin
+accept the virtual pointer. Aiming is self-correcting: `tools/live-check/cursor-pos.sh`
+reads the true position from KWin and `tools/live-check/aim.sh` converges onto a target
+(relative moves accelerate ~1.78x here and `ydotoold` streams them, so open-loop offsets
+land hundreds of pixels off). Measured live with it:
+
+- A panel/desktop context menu opens and paints the suite's QMenu surface: six item
+  rows, separators inset from both edges (6–7px on a 292px menu, 0% tone coverage at
+  the extreme edges), corners rounded. The row hover pill could not be captured — the
+  popup closed itself within seconds once the pointer roamed — so that stays with the
+  manual glance.
+- Dolphin's idle path bar measures as the style's Base-toned rounded pill (31px tall,
+  594px wide in a 970px window), and clicking its empty area visibly switches the
+  region (18k px change, a light rounded editor shape appears). Which of those pixels
+  are the 1px ring needs the eyeball — captures under
+  `~/.local/state/mt-dark-kde/live-test-2026-12-31/captures/` on the working host.
+- A tooltip did not appear within 1.8s on the first probed task icon; sweep a few icons
+  by hand (they cluster near x 837–1188 on the 3840px desktop).
+
 **Alternate selected row (2026-12-31).** Run through the plugin route
 (`QT_PLUGIN_PATH=build/style-preview QT_STYLE_OVERRIDE=MTNightshift`, no sudo) with an
 on-screen `QTreeView` in the real session. It failed on 2026-12-31 — a selected odd row painted no pill —
