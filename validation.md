@@ -182,6 +182,11 @@ land hundreds of pixels off). Measured live with it:
 - A tooltip did not appear within 1.8s on the first probed task icon; sweep a few icons
   by hand (they cluster near x 837–1188 on the 3840px desktop).
 
+Konsole terminals: the terminal's blue is the theme accent (`Color4` = the Selection
+fill), and on the amber and teal presets that tone's contrast against the Window
+background measures 3.08–3.36:1 — below the text floor by the same accent exception
+the Qt side records for selection surfaces.
+
 **Alternate selected row (2026-12-31).** Run through the plugin route
 (`QT_PLUGIN_PATH=build/style-preview QT_STYLE_OVERRIDE=MTNightshift`, no sudo) with an
 on-screen `QTreeView` in the real session. It failed on 2026-12-31 — a selected odd row painted no pill —

@@ -33,11 +33,14 @@ SCHEMES = ROOT / "color-schemes"
 BASES = {"nightshift": ("MT-Nightshift", "MT Nightshift"), "dayshift": ("MT-Dayshift", "MT Dayshift"),
          "nord-night": ("MT-Nord-Night", "MT Nord Night"), "nord-day": ("MT-Nord-Day", "MT Nord Day"),
          "one-dark-pro": ("MT-One-Dark-Pro", "MT One Dark Pro")}
-ACCENTS = {"amber": "Amber", "teal": "Teal", "frost": "Frost"}
+ACCENTS = {"amber": "Amber", "teal": "Teal", "frost": "Frost", "rose": "Rose", "green": "Green"}
 PRESETS = {  # (variant, accent) -> accent hex
+    ("nightshift", "teal"): "#1f9e8e",
     ("nightshift", "amber"): "#e0a458",
     ("dayshift", "teal"): "#0f8a8a",
     ("nord-night", "frost"): "#8fbcbb",
+    ("nord-day", "rose"): "#c26480",
+    ("one-dark-pro", "green"): "#98c379",
 }
 
 FLOOR_TEXT = 4.66  # design.md §9
