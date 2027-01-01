@@ -4,6 +4,19 @@ User-visible changes to the MT Nightshift theme set. The full history is in
 `git log`; this file records what someone installing or updating the theme
 needs to know.
 
+## Unreleased
+
+### Added
+
+- **Konsole colour schemes for every variant and accent preset**, generated from
+  the suite schemes and installed user-locally by `make apply` / `make select`;
+  pick one per profile under Konsole → Edit Profile → Appearance.
+- **Three more accent presets**: nightshift/teal, nord-day/rose and one-dark-pro/green,
+  generated and audited like the rest.
+- **`make bump VERSION=x.y.z`** edits every manifest and the plugin version in one
+  verified step.
+
+
 ## 1.8.0 - 2027-01-01
 
 ### Added

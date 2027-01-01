@@ -49,12 +49,15 @@ LIVE_LAF := com.mayanktaker.$(LIVE_STYLE).desktop
 # and decoration keep the base variant. `make select VARIANT=nightshift ACCENT=amber`.
 ACCENT ?=
 nightshift_amber_ACCENT_SCHEME := MT-Nightshift-Amber
+nightshift_teal_ACCENT_SCHEME := MT-Nightshift-Teal
 dayshift_teal_ACCENT_SCHEME := MT-Dayshift-Teal
 nord-night_frost_ACCENT_SCHEME := MT-Nord-Night-Frost
+nord-day_rose_ACCENT_SCHEME := MT-Nord-Day-Rose
+one-dark-pro_green_ACCENT_SCHEME := MT-One-Dark-Pro-Green
 ifneq ($(ACCENT),)
   LIVE_ACCENT_SCHEME := $($(VARIANT)_$(ACCENT)_ACCENT_SCHEME)
   ifeq ($(LIVE_ACCENT_SCHEME),)
-    $(error unknown ACCENT '$(ACCENT)' for $(VARIANT); presets: nightshift/amber dayshift/teal nord-night/frost)
+    $(error unknown ACCENT '$(ACCENT)' for $(VARIANT); presets: nightshift/amber+teal, dayshift/teal, nord-night/frost, nord-day/rose, one-dark-pro/green)
   endif
 endif
 # The scheme verify-live expects and the deploy step copies: the preset when one is selected.
@@ -71,7 +74,7 @@ QT_PLUGIN_DIR := $(shell qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)
 QT_INSTALL_PREFIX := $(shell qtpaths6 --query QT_INSTALL_PREFIX 2>/dev/null)
 KSTYLE_THEME_DIR := $(QT_INSTALL_PREFIX)/share/kstyle/themes
 
-.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag pre-commit-summary apply select apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live auto-theme-install auto-theme-uninstall gtk-apply gtk-restore check-gtk clean
+.PHONY: all decoration check check-style check-dpr2 check-kpackages check-math style style-preview wallpapers package release-check tag bump pre-commit-summary apply select apply-dayshift apply-nord-night apply-nord-day apply-one-dark-pro apply-install uninstall style-install style-uninstall verify-live auto-theme-install auto-theme-uninstall gtk-apply gtk-restore check-gtk clean
 
 all: check
 
@@ -97,6 +100,21 @@ release-check: check
 	@echo
 	@echo "release-check passed. Version: $$(./tools/packaging/build-packages.py --version)"
 	@echo "Next: make tag"
+
+# Bump the suite version in every manifest and the plugin project() in one step;
+# `build-packages.py` re-reads the manifests, so a partial edit fails the target.
+# Usage: make bump VERSION=1.9.0
+bump:
+	@test -n "$(VERSION)" || { echo "usage: make bump VERSION=x.y.z"; exit 1; }
+	@old=$$(./tools/packaging/build-packages.py --version); \
+	[ "$$old" != "$(VERSION)" ] || { echo "already at $(VERSION)"; exit 1; }; \
+	for f in themes/mt-*/metadata.json themes/aurorae/*/metadata.desktop \
+			application-style/CMakeLists.txt; do \
+		sed -i "s/$$old/$(VERSION)/g" "$$f"; \
+	done; \
+	new=$$(./tools/packaging/build-packages.py --version); \
+	[ "$$new" = "$(VERSION)" ] || { echo "bump failed: manifests report $$new"; exit 1; }; \
+	echo "bumped $$old -> $$new; next: update CHANGELOG.md, then make release-check"
 
 # Tag the current commit, but only from a clean tree on the default branch, and
 # only after release-check has proved the packages. Doing this by hand is what
@@ -146,6 +164,7 @@ check:
 	@for f in themes/aurorae/*/*.svg; do xmllint --noout "$$f" || exit 1; done
 	./tools/theme-audit/check-theme.py
 	python3 tools/accents/build-accents.py --check
+	python3 tools/konsole/build-konsole.py --check
 	./tools/plasma-theme/dialog-frame.py --check
 	./tools/plasma-theme/applet-background.py --check
 	./tools/wallpapers/build-wallpapers.py --check
@@ -352,6 +371,11 @@ apply-install:
 	install -m 644 themes/aurorae/MTOneDarkPro/* $(AURORAE_DIR)/MTOneDarkPro/
 	# Every scheme in the repo, presets included; an explicit list missed new files once.
 	install -m 644 color-schemes/*.colors $(SCHEME_DIR)/
+	# Konsole colour schemes: generated from every scheme (variants and presets);
+	# pick one per profile under Konsole > Edit Profile > Appearance.
+	install -d $(HOME)/.local/share/konsole
+	python3 tools/konsole/build-konsole.py >/dev/null
+	install -m 644 build/konsole/*.colorscheme $(HOME)/.local/share/konsole/
 	# Copied whole, never a file list: an explicit list silently missed new slots
 	# twice (the palette, then widgets/background).
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
@@ -376,6 +400,7 @@ uninstall:
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
 			mt-one-dark-pro; do rm -rf -- "$(DESKTHEME_DIR)/$$style"; done
 	@for f in color-schemes/*.colors; do rm -f -- "$(SCHEME_DIR)/$$(basename $$f)"; done
+	@for f in color-schemes/MT-*.colors; do rm -f -- "$$(HOME)/.local/share/konsole/$$(basename $${f%.colors}).colorscheme"; done
 	@set -e; for theme in MTNightshift MTDayshift MTNordNight MTNordDay \
 			MTOneDarkPro; do rm -rf -- "$(AURORAE_DIR)/$$theme"; done
 	@set -e; for laf in com.mayanktaker.mt-nightshift.desktop \
