@@ -33,6 +33,8 @@ The script exits non-zero and names the failing pair, so a regression looks like
 proven to reject both defect classes that shipped before it existed: a drifted
 copy and a dimmed negative.
 
+The audit also asserts the Global Theme pins (`AccentColor` empty, `AccentColorFromWallpaper=false`), the 3.5:1 hover floor on both `Window` and `Button` (`HOVER_FLOOR`; focus and selection stay at 3:1), and runs every generated accent preset (`tools/accents`) through the same floors while checking that only accent roles differ from its base scheme. `build-accents.py --check` fails when a committed preset drifted from its derivation.
+
 ### Measured floors
 
 The audit's summary line names the lowest text ratio and its pair; the rings and
@@ -245,6 +247,8 @@ plugin through `QT_PLUGIN_PATH`: `/tmp/opencode/tab-kate.png` shows the rounded
 active Welcome tab, and `/tmp/opencode/tab-dolphin.png` shows the rounded status
 strip.
 
+Alternate rows are rendered both ways: `PE_PanelItemViewItem` and `CE_ItemViewItem` with `State_Selected` and the `Alternate` feature (`item-selected-alternate`, `item-ce-selected-alternate`), plus a real `QTreeView` with `alternatingRowColors` whose odd and even rows are selected in turn (`itemview-alternate-selected`, `itemview-even-selected`). The centre pixel of the forced renders must be the scheme's `Selection.BackgroundAlternate`, and the tree grabs must contain that tone for the odd row and the Selection tone for the even row, never the other way round. The content-route render is the one that matters: before the fix it painted `AlternateBase` over the pill. The keyboard-focus pill ring is read from the alpha channel (it is the only ink on the transparent canvas) and must keep at least a third of the accent's blue margin — a hard B−R threshold was vacuous on the muted Nord and light schemes.
+
 ## On-pill ink and interaction steps — `tools/style-probe/check-style.py`
 
 Four defects here were invisible in a review and measurable in the renders:
@@ -315,3 +319,8 @@ an annulus (a diagonal seam across each corner), and corner artwork smaller than
 its border, which KSvg stretches into a distorted arc with a band three times too
 thick. A corner that does not span its border is the failure mode to look for when
 a popup's corners look "nearly right but not quite".
+
+## GTK settings — `check-gtk`
+
+`tools/gtk/apply-gtk.py --check` writes the GTK 3 and 4 `settings.ini` for a dark and a light variant into a scratch directory and verifies they parse and carry `gtk-theme-name`, `gtk-application-prefer-dark-theme` and, for a fresh file, the icon, font and cursor keys. It proves the file generation, not a GTK application: nothing launches Firefox or Flatpak. Live, the tool edits those two keys in place (KDE's own keys keep their bytes) and keeps a pristine copy under `~/.local/state/mt-dark-kde/gtk-backup-<date>/` for `make gtk-restore`.
+

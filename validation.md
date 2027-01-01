@@ -162,8 +162,22 @@ difference between the 10px and 15px artwork it was meant to distinguish.
 
 **Alternate selected row (2026-12-31).** Run through the plugin route
 (`QT_PLUGIN_PATH=build/style-preview QT_STYLE_OVERRIDE=MTNightshift`, no sudo) with an
-on-screen `QTreeView` in the real session. It failed — a selected odd row paints no pill —
-and is open in `PLAN.md`; the pixel evidence is in `plan-archive.md`.
+on-screen `QTreeView` in the real session. It failed on 2026-12-31 — a selected odd row painted no pill —
+and was fixed on 2027-01-01; the probe now renders both routes and a real alternating
+tree, and the closure evidence is in `plan-archive.md`.
+
+## Lock screen, splash and SDDM
+
+Checked on Plasma 6.7.5: a Look-and-Feel package ships `defaults`, `layouts`, `logout`,
+`previews` and `splash`, but no `lockscreen` — the lock screen follows the Plasma Style,
+which the suite already styles — and there is no `ksplash` process, so a `splash` folder
+would be ignored. SDDM themes live in `/usr/share/sddm/themes` and need root to install.
+The suite therefore ships none of the three; a palette-matched SDDM theme and the logout
+dialog's `contents/logout` remain open items in `PLAN.md`.
+
+GTK applications are outside every probe: `check-gtk` proves the generated settings
+files, not a running Firefox. The hookup is two keys in files KDE's own integration
+already maintains, so the risk is a wrong key name rather than a wrong colour.
 
 ## What this cannot see
 

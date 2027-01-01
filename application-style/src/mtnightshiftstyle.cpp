@@ -85,6 +85,17 @@ void MTNightshiftStyle::setFocusSource(int source)
     m_focusSource = source == 0 ? FocusSource::Keyboard : FocusSource::Mouse;
 }
 
+QString MTNightshiftStyle::colorSchemeFile() const
+{
+    return m_colorSchemeFile;
+}
+
+void MTNightshiftStyle::setColorSchemeFile(const QString &path)
+{
+    m_colorSchemeFile = path;
+    m_alternateSchemeName.clear();
+}
+
 // A press or a keyboard navigation is the only thing that changes the device
 // focus rings answer to; anything else leaves the last answer in place.
 bool MTNightshiftStyle::eventFilter(QObject *watched, QEvent *event)

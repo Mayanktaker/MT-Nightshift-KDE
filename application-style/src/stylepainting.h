@@ -9,6 +9,7 @@
 
 #include <QColor>
 #include <QPalette>
+#include <QString>
 #include <QPainter>
 #include <QRect>
 #include <QRectF>
@@ -25,8 +26,10 @@ constexpr qreal kPopupRadius = 15.0;
 // Tooltips sit in the control tier, not the small-chip tier: 6px left them the
 // sharpest rectangle on screen once the controls moved to 10px.
 constexpr qreal kTipRadius = 10.0;
-// WCAG non-text contrast for state outlines; focus must read brighter than hover.
-constexpr qreal kOutlineContrast = 3.0;
+// WCAG non-text contrast is 3:1 for state outlines; hover sits at 3.5:1 because a
+// 1px antialiased hairline loses contrast on HiDPI (One Dark Pro and Nord Day
+// measured 3.05 and 3.31 against their button surface). Focus must read brighter still.
+constexpr qreal kOutlineContrast = 3.5;
 constexpr qreal kFocusContrast = 5.0;
 // How far a hover outline is pulled toward its surface before the floor is applied.
 // A bare contrast target cannot separate hover from focus: when the accent already
@@ -126,4 +129,12 @@ void paintPlusGlyph(QPainter *painter, const QRectF &rect, const QColor &color, 
 void paintMark(QPainter *painter, const QRectF &rect, const QColor &color, bool radio, bool partial);
 QColor stateFill(const QStyleOption *option);
 bool usesAccentFill(const QStyleOption *option);
+// Reads one entry of a KDE INI file such as a .colors scheme or kdeglobals
+// ("Colors:Selection", "BackgroundAlternate" -> "147,179,209"); empty when the
+// file or the entry is missing. Pure, so the colour-math checks can pin it.
+QString schemeEntry(const QString &path, const QString &group, const QString &key);
+// The same entry parsed as an "r,g,b" colour; invalid when absent or malformed.
+QColor schemeColor(const QString &path, const QString &group, const QString &role);
+// The first kdeglobals on the list that names a colour scheme; empty when none does.
+QString firstSchemeName(const QStringList &kdeglobalsPaths);
 } // namespace mtstyle

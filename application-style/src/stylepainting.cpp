@@ -7,6 +7,8 @@
  */
 #include "stylepainting.h"
 
+#include <QFile>
+
 #include "transitions.h"
 
 #include <QAbstractSpinBox>
@@ -46,14 +48,32 @@ QColor blend(const QColor &first, const QColor &second, qreal t)
                             mix(first.blueF(), second.blueF()));
 }
 
-// Moves an accent towards white or black until it clears the contrast target.
+// Moves an accent towards white or black until it clears the contrast target, in
+// HSV so hue and saturation survive the climb: a plain RGB blend towards white
+// bleeds chroma, and the muted Nord accents turned grey (#7E8EA1, blue margin 35)
+// instead of reading as accent rings. Dark surfaces raise value, light ones lower
+// it; when value is pinned the climb falls back to the blend, and a grey accent
+// simply lightens or darkens, which keeps the function finite.
 QColor readableAccent(const QColor &accent, const QColor &surface, qreal target)
 {
     QColor current = accent;
+    // The direction is the one that can reach the higher contrast at its endpoint,
+    // not the nearer half of the luminance range: on a mid-luminance surface white
+    // tops out near 2:1 while black clears 9:1, and a threshold at 0.5 would pick white.
+    bool lighten = contrastRatio(QColor(Qt::white), surface) >= contrastRatio(QColor(Qt::black), surface);
     for (int step = 0; step < 8 && contrastRatio(current, surface) < target; ++step) {
-        const QColor lighter = blend(current, Qt::white, 0.2);
-        const QColor darker = blend(current, Qt::black, 0.2);
-        current = contrastRatio(lighter, surface) >= contrastRatio(darker, surface) ? lighter : darker;
+        QColor next = current.toHsv();
+        int h = 0, s = 0, v = 0;
+        next.getHsv(&h, &s, &v);
+        const int moved = lighten ? qMin(255, int(v * 1.25) + 1) : qMax(0, int(v * 0.8) - 1);
+        if (moved == v) {
+            // Value is pinned at white or black (One Dark Pro's accent already sits at
+            // V=255): only a blend that gives up some chroma can still move it.
+            current = lighten ? blend(current, Qt::white, 0.2) : blend(current, Qt::black, 0.2);
+            continue;
+        }
+        next.setHsv(h, s, moved);
+        current = next;
     }
     return current;
 }
@@ -283,5 +303,59 @@ QColor stateFill(const QStyleOption *option)
 bool usesAccentFill(const QStyleOption *option)
 {
     return colorGroup(option) == QPalette::Active;
+}
+
+// One entry of a KDE INI file. Lines are "key=value" inside "[Group]" headers;
+// comments start with '#' and surrounding whitespace is ignored, which is the
+// whole format kdeglobals and .colors files use.
+QString schemeEntry(const QString &path, const QString &group, const QString &key)
+{
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return QString();
+    }
+    QString current;
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (line.startsWith(u'[')) {
+            current = line.mid(1, line.lastIndexOf(u']') - 1);
+        } else if (current == group && line.startsWith(key + u'=')) {
+            return line.mid(key.size() + 1).trimmed();
+        }
+    }
+    return QString();
+}
+
+// A "r,g,b" scheme role; anything else reads as invalid so the caller falls back.
+QColor schemeColor(const QString &path, const QString &group, const QString &role)
+{
+    const QStringList parts = schemeEntry(path, group, role).split(u',');
+    if (parts.size() != 3) {
+        return QColor();
+    }
+    int channels[3] = {0, 0, 0};
+    for (int i = 0; i < 3; ++i) {
+        bool ok = false;
+        channels[i] = parts.at(i).trimmed().toInt(&ok);
+        if (!ok) {
+            return QColor();
+        }
+    }
+    return QColor(channels[0], channels[1], channels[2]);
+}
+
+// The first kdeglobals on the given list that names a colour scheme. The style
+// feeds it the config search path and then KConfig's defaults layer explicitly
+// (see activeSchemePaths), so resolution never depends on startplasma having
+// injected kdedefaults into XDG_CONFIG_DIRS.
+QString firstSchemeName(const QStringList &kdeglobalsPaths)
+{
+    for (const QString &path : kdeglobalsPaths) {
+        const QString name = schemeEntry(path, QStringLiteral("General"), QStringLiteral("ColorScheme"));
+        if (!name.isEmpty()) {
+            return name;
+        }
+    }
+    return QString();
 }
 } // namespace mtstyle
