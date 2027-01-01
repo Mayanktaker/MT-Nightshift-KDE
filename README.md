@@ -14,7 +14,7 @@ A modern, sculptured evolution of KDE Breeze for KDE Plasma 6. Built around **Ni
 
 - **5 Hand-Crafted Variants**: Seamlessly switch between Nightshift (OLED carbon), Dayshift (crisp light), Nord Night (Polar Night slate), Nord Day (Snow Storm), and One Dark Pro (vibrant dark).
 - **10px Rounded Window Decorations**: Aurorae theme generated with clean 10px rounded corners that match the control radius, continuous shadow envelopes, and 5 distinct window title bar buttons (close, minimize, maximize, restore, menu) color-matched to each look.
-- **C++ Qt Widgets Style Plugin (`MTNightshift`)**:
+- **C++ Qt Widgets Style Plugin (`MTNightshift`, installed by `make style-install`)**:
   - Shared 10px maximum radius for Qt control and interaction surfaces, including fields, buttons, tabs, indicators, menu rows and item hovers; QMenu popup corners stay 15px as the popup tier and the outer window corners are the Aurorae decoration above.
   - Rounded list and sidebar delegate backgrounds in QQC2 Desktop Style applications, including Discover, through `PE_PanelItemViewRow` and `CE_ItemViewItem`.
   - Borderless, rounded path bar in Dolphin (`KUrlNavigator`) with focus ring.
@@ -47,6 +47,7 @@ See **[INSTALL.md](INSTALL.md)** for prerequisites, the one-command install, per
 selection, manual installation, the plugin build, uninstall targets and troubleshooting.
 
 ```bash
+make style-install              # one-time: sudo password prompt; the full theme needs it
 make apply VARIANT=nightshift   # install all five variants and select one (runs the suite first)
 make select VARIANT=nord-day    # switch without the suite; ACCENT=frost adds an accent preset
 make verify-live VARIANT=nightshift

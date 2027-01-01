@@ -30,6 +30,11 @@ needs to know.
 
 ### Changed
 
+- **The Qt style is now part of applying the theme.** `make apply` and `make select`
+  require the installed `MTNightshift` plugin and set it as the system widget style,
+  so every Qt application wears the theme; `verify-live` fails when the plugin is
+  missing or stale instead of printing a note. `make style-install` asks for the
+  password through an askpass dialog, so it works from scripts and agents too.
 - **Hover rings are a step stronger on every variant.** The floor rose from 3:1 to
   3.5:1 on both window and button surfaces: One Dark Pro and Nord Day measured 3.05
   and 3.31, too thin for a 1px antialiased hairline on HiDPI. Dayshift, Nord Day and

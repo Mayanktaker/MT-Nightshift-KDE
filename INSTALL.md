@@ -53,7 +53,7 @@ make select VARIANT=nord-day
 make select VARIANT=nightshift ACCENT=amber
 ```
 
-`make select` also yields exactly the audited palette: it clears a custom accent colour (with a
+`make select` sets the system widget style to `MTNightshift` and yields exactly the audited palette: it clears a custom accent colour (with a
 note — set one again afterwards if you want it), pins `AccentColorFromWallpaper=false` and
 re-applies the scheme, because Plasma 6.7's `plasma-apply-lookandfeel` only takes the colour
 scheme name from a Global Theme. It then points GTK 3/4 applications at the Breeze GTK theme
@@ -88,7 +88,7 @@ theme it), there is no start-up splash to theme, and SDDM themes are system-wide
 (`/usr/share/sddm/themes`, root to install). The suite therefore ships neither; a
 palette-matched SDDM theme remains an open item in `PLAN.md`.
 
-#### Installing the C++ Qt Widgets Style Plugin (Optional but Recommended)
+#### Installing the C++ Qt Widgets Style Plugin (required for the full theme)
 
 The Qt plugin is built locally and installed into the path reported by `qtpaths6 --query QT_INSTALL_PLUGINS`. Installing the plugin and its KStyle metadata requires root permissions:
 
@@ -97,7 +97,7 @@ The Qt plugin is built locally and installed into the path reported by `qtpaths6
 make style-install
 ```
 
-`make style-install` validates the detected Qt plugin directory and compares the installed `.so` with the canonical repository build. After installing, start any Qt Widgets application (e.g. Dolphin) or select `MTNightshift` under **System Settings → Appearance → Application Style**. Release tarballs contain the theme assets only; do not copy a plugin binary from another Qt build or distribution — including between the Fedora target and the Kubuntu working host, which share Qt 6.11.2 but not a Qt build — because Qt plugin ABI compatibility must match the host.
+`make style-install` builds the plugin, asks for your password once (`sudo -A` routes the prompt through `ksshaskpass`, so it works from a script too), installs it into the Qt plugin path and validates the installed `.so` against the build. `make apply` and `make select` **refuse to run without it** and then set the system widget style to `MTNightshift`, so every Qt Widgets application wears the theme — restart a running app to pick it up. `make style-uninstall` removes the plugin; Qt apps fall back to Breeze. Release tarballs contain the theme assets only; do not copy a plugin binary from another Qt build or distribution — including between the Fedora target and the Kubuntu working host, which share Qt 6.11.2 but not a Qt build — because Qt plugin ABI compatibility must match the host.
 
 To revert cleanly:
 

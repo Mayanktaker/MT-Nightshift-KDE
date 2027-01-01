@@ -9,6 +9,10 @@
 
 SHELL := /bin/bash
 PYTHON := python3
+# sudo has no TTY from a script or an agent session; -A routes the password
+# prompt through an askpass helper instead (a GUI dialog on a KDE desktop).
+SUDO_ASKPASS ?= /usr/bin/ksshaskpass
+SUDO := sudo -A
 
 # Named variants: one row per look. `make apply VARIANT=nord-day` selects it,
 # `make apply-dayshift` and friends are aliases over the same variable.
@@ -241,9 +245,9 @@ style-preview: style
 style-install: style
 	@test -n "$(QT_PLUGIN_DIR)" || { echo "FAIL qtpaths6 did not report QT_INSTALL_PLUGINS"; exit 1; }
 	@test -n "$(QT_INSTALL_PREFIX)" || { echo "FAIL qtpaths6 did not report QT_INSTALL_PREFIX"; exit 1; }
-	sudo install -d "$(QT_PLUGIN_DIR)/styles" "$(KSTYLE_THEME_DIR)"
-	sudo install -m 755 build/style/mtnightshiftstyle.so "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so"
-	sudo install -m 644 application-style/kstyle/themes/mtnightshift.themerc "$(KSTYLE_THEME_DIR)/mtnightshift.themerc"
+	$(SUDO) install -d "$(QT_PLUGIN_DIR)/styles" "$(KSTYLE_THEME_DIR)"
+	$(SUDO) install -m 755 build/style/mtnightshiftstyle.so "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so"
+	$(SUDO) install -m 644 application-style/kstyle/themes/mtnightshift.themerc "$(KSTYLE_THEME_DIR)/mtnightshift.themerc"
 	cmp -s build/style/mtnightshiftstyle.so "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so"
 	@echo "installed; Qt plugin: $(QT_PLUGIN_DIR)/styles; KStyle metadata: $(KSTYLE_THEME_DIR)"
 
@@ -257,7 +261,12 @@ apply: check select
 # and the day/night timers (auto-theme-install) go through here. Includes the two
 # steps Plasma does not persist for us (frameContrast and KWin's cached Padding*).
 select: apply-install
+	@test -f "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so" || { \
+		echo "FAIL the MTNightshift Qt Widgets style is required for the full theme and is not installed"; \
+		echo "     install it with:  make style-install   # builds, then one sudo password prompt"; \
+		exit 1; }
 	plasma-apply-lookandfeel -a $(LIVE_LAF)
+	kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle MTNightshift
 	@accent=$$(kreadconfig6 --file kdeglobals --group General --key AccentColor --default none); \
 	[ "$$accent" = none ] || echo "note: cleared custom AccentColor $$accent so the audited palette applies; set one again afterwards if you want it"; \
 	kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete; \
@@ -324,14 +333,10 @@ verify-live:
 	[ "$$decoration" = "$(LIVE_DECORATION)" ] || { echo "FAIL decoration=$$decoration, want $(LIVE_DECORATION)"; bad=1; }; \
 	cmp -s color-schemes/$(want_scheme).colors $(SCHEME_DIR)/$(want_scheme).colors || { echo "FAIL installed scheme differs from the repo (make apply-install)"; bad=1; }; \
 	diff -r themes/$(LIVE_STYLE) $(DESKTHEME_DIR)/$(LIVE_STYLE) >/dev/null || { echo "FAIL installed Plasma Style differs from the repo (make apply-install)"; bad=1; }; \
-	if [ -f build/style/mtnightshiftstyle.so ]; then \
-		plugin_dir="$$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)/styles"; \
-		if [ -f "$$plugin_dir/mtnightshiftstyle.so" ]; then \
-			cmp -s build/style/mtnightshiftstyle.so "$$plugin_dir/mtnightshiftstyle.so" || { echo "FAIL system plugin differs from build/style (make style-install)"; bad=1; }; \
-		else \
-			echo "note: no system Qt style plugin installed; Qt apps keep Breeze (make style-install needs sudo)"; \
-		fi; \
-	fi; \
+	plugin_dir="$$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null)/styles"; \
+	[ -f "$$plugin_dir/mtnightshiftstyle.so" ] || { echo "FAIL system Qt style plugin missing — required for the full theme (make style-install)"; bad=1; }; \
+	cmp -s build/style/mtnightshiftstyle.so "$$plugin_dir/mtnightshiftstyle.so" || { echo "FAIL system plugin differs from build/style (make style-install)"; bad=1; }; \
+	[ "$$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle --default none)" = MTNightshift ] || { echo "FAIL widgetStyle is not MTNightshift (make select)"; bad=1; }; \
 	[ $$bad -eq 0 ] && echo "live session matches the theme"
 
 # Install every variant package user-locally without changing the selection.
@@ -389,7 +394,7 @@ uninstall:
 style-uninstall:
 	@test -n "$(QT_PLUGIN_DIR)" || { echo "FAIL qtpaths6 did not report QT_INSTALL_PLUGINS"; exit 1; }
 	@test -n "$(QT_INSTALL_PREFIX)" || { echo "FAIL qtpaths6 did not report QT_INSTALL_PREFIX"; exit 1; }
-	sudo rm -f -- "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so" "$(KSTYLE_THEME_DIR)/mtnightshift.themerc"
+	$(SUDO) rm -f -- "$(QT_PLUGIN_DIR)/styles/mtnightshiftstyle.so" "$(KSTYLE_THEME_DIR)/mtnightshift.themerc"
 	@echo "removed the MTNightshift Qt style plugin; restart Qt apps"
 
 # Drop the cached probe binary and built distribution packages.
