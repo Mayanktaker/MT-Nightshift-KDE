@@ -13,6 +13,9 @@
 #include <QLineEdit>
 
 #include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QPalette>
 #include <QStyle>
@@ -148,6 +151,39 @@ int main(int argc, char **argv)
           !mtstyle::schemeColor(QStringLiteral("/nonexistent/x.colors"), "Colors:Selection", "BackgroundAlternate").isValid());
     check("schemeEntry reads a kdeglobals key",
           mtstyle::schemeEntry(scheme.fileName(), "General", "Name") == QStringLiteral("Probe"));
+    scheme.write("Bad=1,x,3\n");
+    scheme.flush();
+    check("schemeColor rejects a malformed role",
+          !mtstyle::schemeColor(scheme.fileName(), "General", "Bad").isValid());
+
+    // Scheme resolution: the name comes from the first kdeglobals that carries it,
+    // with KConfig's kdedefaults layer fed explicitly — a process without Plasma's
+    // XDG_CONFIG_DIRS injection (a systemd user timer, an SSH-launched app) must
+    // still find the scheme the session applied.
+    QTemporaryDir config;
+    check("config scratch directory opens", config.isValid());
+    QDir().mkpath(config.path() + "/kdedefaults");
+    QFile user(config.path() + "/kdeglobals");
+    QFile defaults(config.path() + "/kdedefaults/kdeglobals");
+    user.open(QIODevice::WriteOnly | QIODevice::Text);
+    user.write("[General]\nColorSchemeHash=abc\n");
+    user.close();
+    defaults.open(QIODevice::WriteOnly | QIODevice::Text);
+    defaults.write("[General]\nColorScheme=MT-Probe\n");
+    defaults.close();
+    check("firstSchemeName skips a kdeglobals without the key",
+          mtstyle::firstSchemeName({user.fileName()}).isEmpty());
+    check("firstSchemeName reads the kdedefaults layer",
+          mtstyle::firstSchemeName({user.fileName(), defaults.fileName()}) == QStringLiteral("MT-Probe"));
+
+    // A mid-luminance surface is where a luminance threshold picks the wrong
+    // direction: white tops out near 2:1 there while black clears 9:1.
+    const QColor midSurface(168, 168, 168);
+    const QColor midAccent(120, 120, 120);
+    const QColor liftedMid = mtstyle::readableAccent(midAccent, midSurface, 4.5);
+    check("readableAccent reaches a target on a mid-luminance surface",
+          ratio(liftedMid, midSurface) >= 4.5 - 0.01,
+          QStringLiteral("%1 %2:1").arg(liftedMid.name(), QString::number(ratio(liftedMid, midSurface), 'f', 2)));
 
     if (failures) {
         std::printf("%d colour-math check(s) failed\n", failures);

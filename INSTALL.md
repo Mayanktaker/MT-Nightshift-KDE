@@ -74,7 +74,8 @@ make auto-theme-install DAY_TIME=08:00 NIGHT_VARIANT=nord-night
 make auto-theme-uninstall
 ```
 
-Two systemd **user** timers run `make select`; they fire only while you are logged in.
+Two systemd **user** timers run `make select` in the checkout you installed from — the script warns
+when that is a linked worktree, which will not outlive its branch; they fire only while you are logged in.
 
 ### Lock screen, splash and SDDM
 

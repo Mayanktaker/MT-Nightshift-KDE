@@ -135,4 +135,6 @@ bool usesAccentFill(const QStyleOption *option);
 QString schemeEntry(const QString &path, const QString &group, const QString &key);
 // The same entry parsed as an "r,g,b" colour; invalid when absent or malformed.
 QColor schemeColor(const QString &path, const QString &group, const QString &role);
+// The first kdeglobals on the list that names a colour scheme; empty when none does.
+QString firstSchemeName(const QStringList &kdeglobalsPaths);
 } // namespace mtstyle

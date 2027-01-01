@@ -57,7 +57,10 @@ QColor blend(const QColor &first, const QColor &second, qreal t)
 QColor readableAccent(const QColor &accent, const QColor &surface, qreal target)
 {
     QColor current = accent;
-    bool lighten = relativeLuminance(surface) < 0.5;
+    // The direction is the one that can reach the higher contrast at its endpoint,
+    // not the nearer half of the luminance range: on a mid-luminance surface white
+    // tops out near 2:1 while black clears 9:1, and a threshold at 0.5 would pick white.
+    bool lighten = contrastRatio(QColor(Qt::white), surface) >= contrastRatio(QColor(Qt::black), surface);
     for (int step = 0; step < 8 && contrastRatio(current, surface) < target; ++step) {
         QColor next = current.toHsv();
         int h = 0, s = 0, v = 0;
@@ -327,7 +330,32 @@ QString schemeEntry(const QString &path, const QString &group, const QString &ke
 QColor schemeColor(const QString &path, const QString &group, const QString &role)
 {
     const QStringList parts = schemeEntry(path, group, role).split(u',');
-    return parts.size() == 3 ? QColor(parts.at(0).toInt(), parts.at(1).toInt(), parts.at(2).toInt())
-                             : QColor();
+    if (parts.size() != 3) {
+        return QColor();
+    }
+    int channels[3] = {0, 0, 0};
+    for (int i = 0; i < 3; ++i) {
+        bool ok = false;
+        channels[i] = parts.at(i).trimmed().toInt(&ok);
+        if (!ok) {
+            return QColor();
+        }
+    }
+    return QColor(channels[0], channels[1], channels[2]);
+}
+
+// The first kdeglobals on the given list that names a colour scheme. The style
+// feeds it the config search path and then KConfig's defaults layer explicitly
+// (see activeSchemePaths), so resolution never depends on startplasma having
+// injected kdedefaults into XDG_CONFIG_DIRS.
+QString firstSchemeName(const QStringList &kdeglobalsPaths)
+{
+    for (const QString &path : kdeglobalsPaths) {
+        const QString name = schemeEntry(path, QStringLiteral("General"), QStringLiteral("ColorScheme"));
+        if (!name.isEmpty()) {
+            return name;
+        }
+    }
+    return QString();
 }
 } // namespace mtstyle

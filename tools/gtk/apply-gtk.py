@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import configparser
 import datetime
+import os
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,11 @@ VARIANTS = {
 }
 # GTK settings directories relative to $XDG_CONFIG_HOME (default ~/.config).
 GTK_DIRS = ("gtk-3.0", "gtk-4.0")
+
+
+def config_home() -> Path:
+    value = os.environ.get("XDG_CONFIG_HOME")
+    return Path(value).expanduser() if value else Path.home() / ".config"
 # Keys filled in only when the tool creates a settings.ini from scratch.
 FALLBACKS = {"gtk-icon-theme-name": "breeze", "gtk-font-name": "Noto Sans 10",
              "gtk-cursor-theme-name": "breeze_cursors", "gtk-cursor-theme-size": "24"}
@@ -70,13 +76,14 @@ def apply_file(path: Path, theme: str, dark: bool, session: bool) -> str:
         path.write_text("[Settings]\n" + "".join(f"{key}={value}\n" for key, value in values.items()), encoding="utf-8")
         return f"created {path}: {theme}, prefer-dark={dark}"
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    before, in_settings, seen, output = {}, False, set(), []
+    before, in_settings, seen, output, had_section = {}, False, set(), [], False
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("["):
             if in_settings and len(seen) < len(owned):
                 output.extend(f"{key}={value}\n" for key, value in owned.items() if key not in seen)
             in_settings = stripped == "[Settings]"
+            had_section = had_section or in_settings
         elif in_settings and "=" in stripped:
             key = stripped.split("=", 1)[0].strip()
             if key in owned:
@@ -84,10 +91,18 @@ def apply_file(path: Path, theme: str, dark: bool, session: bool) -> str:
                 line = f"{key}={owned[key]}\n"
                 seen.add(key)
         output.append(line)
+    if not had_section:
+        # GTK needs the section header; without one the edit would be a silent no-op.
+        output.append("[Settings]\n")
+        in_settings = True
     if in_settings and len(seen) < len(owned):
         output.extend(f"{key}={value}\n" for key, value in owned.items() if key not in seen)
-    path.write_text("".join(output), encoding="utf-8")
-    return f"edited {path}: {before.get('gtk-theme-name', '-') or 'unset'} -> {theme}, prefer-dark={dark}"
+    # Atomic: a crash mid-write must not leave a half-written live config behind.
+    temporary = path.with_suffix(".ini.tmp")
+    temporary.write_text("".join(output), encoding="utf-8")
+    os.replace(temporary, path)
+    kind = 'edited' if had_section else 'added [Settings] to'
+    return f"{kind} {path}: {before.get('gtk-theme-name', '-') or 'unset'} -> {theme}, prefer-dark={dark}"
 
 
 # Verifies a --check directory holds parseable files carrying the expected keys.
@@ -109,14 +124,21 @@ def main(argv: list[str]) -> int:
         if not backups:
             print("no GTK backup to restore")
             return 1
-        config_home = Path(sys.argv[0]) and Path.home() / ".config"
+        latest = backups[-1]
+        created = latest / "created.txt"
+        tool_made = set(created.read_text(encoding="utf-8").split()) if created.exists() else set()
         for name in GTK_DIRS:
-            saved = backups[-1] / name / "settings.ini"
+            target = config_home() / name / "settings.ini"
+            saved = latest / name / "settings.ini"
             if saved.exists():
-                target = config_home / name / "settings.ini"
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(saved, target)
                 print(f"restored {target}")
+            elif name in tool_made and target.exists():
+                # No previous file existed, so the right restoration is none: the
+                # tool's own file is moved beside the backup rather than left in place.
+                target.replace(latest / f"{name}-created-by-tool.ini")
+                print(f"removed tool-created {target} (kept beside the backup)")
         return 0
     positional = [a for a in argv if not a.startswith("--")]
     if not positional or positional[0] not in VARIANTS:
@@ -131,18 +153,24 @@ def main(argv: list[str]) -> int:
             print(apply_file(directory / name / "settings.ini", theme, dark, session=False))
         verify(directory, theme, dark)
         return 0
-    config_home = Path.home() / ".config"
     stamp = datetime.date.today().isoformat()
     backup = Path.home() / ".local/state/mt-dark-kde" / f"gtk-backup-{stamp}"
     for name in GTK_DIRS:
-        current = config_home / name / "settings.ini"
+        current = config_home() / name / "settings.ini"
         # The first run of the day keeps the pristine copy; later runs must not
         # overwrite it with an already edited file.
         if current.exists() and not (backup / name / "settings.ini").exists():
             backup.joinpath(name).mkdir(parents=True, exist_ok=True)
             shutil.copy2(current, backup / name / "settings.ini")
+    made: list[str] = []
     for name in GTK_DIRS:
-        print(apply_file(config_home / name / "settings.ini", theme, dark, session=True))
+        target = config_home() / name / "settings.ini"
+        if not target.exists():
+            made.append(name)
+        print(apply_file(target, theme, dark, session=True))
+    if made:
+        backup.mkdir(parents=True, exist_ok=True)
+        (backup / "created.txt").write_text("\n".join(made) + "\n", encoding="utf-8")
     print(f"previous files kept in {backup}; undo with: make gtk-restore")
     return 0
 

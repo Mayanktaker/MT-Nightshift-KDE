@@ -17,8 +17,13 @@ for variant in "$day_variant" "$night_variant"; do
   grep -q "^${variant}_STYLE " "$repo/Makefile" || { echo "unknown variant '$variant'" >&2; exit 1; }
 done
 for time in "$day_time" "$night_time"; do
-  [[ "$time" =~ ^[0-9]{2}:[0-9]{2}$ ]] || { echo "time must be HH:MM, got '$time'" >&2; exit 1; }
+  [[ "$time" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "time must be HH:MM (00-23:00-59), got '$time'" >&2; exit 1; }
 done
+# The timers run `make select` in this checkout; a linked worktree will not outlive its branch.
+if [ "$(git -C "$repo" rev-parse --git-dir 2>/dev/null)" != ".git" ]; then
+  echo "warning: $repo is a linked worktree; reinstall from the canonical checkout after merging (the timers run make select here)" >&2
+fi
+make_bin=$(command -v make) || { echo "make not found in PATH" >&2; exit 1; }
 
 # One oneshot service plus one timer per switch; the timers fire only while the
 # user session runs, which is the only time the look matters.
@@ -27,7 +32,7 @@ mkdir -p "$units_dir"
 write_unit() {
   local name=$1 time=$2 variant=$3
   printf '%s\n' '[Unit]' "Description=MT Dark KDE: select the $variant look" '' '[Service]' 'Type=oneshot' \
-    "WorkingDirectory=$repo" "ExecStart=/usr/bin/make --no-print-directory select VARIANT=$variant" \
+    "WorkingDirectory=$repo" "ExecStart=$make_bin --no-print-directory select VARIANT=$variant" \
     > "$units_dir/mt-auto-theme-$name.service"
   printf '%s\n' '[Unit]' "Description=MT Dark KDE: $name look at $time" '' '[Timer]' \
     "OnCalendar=*-*-* $time:00" 'Persistent=false' '' '[Install]' 'WantedBy=timers.target' \

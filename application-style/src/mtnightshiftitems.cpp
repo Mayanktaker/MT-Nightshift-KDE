@@ -75,9 +75,10 @@ bool MTNightshiftStyle::paintItemPill(const QStyleOption *option, QPainter *pain
     return true;
 }
 
-// Selection fill for an item row. A selected odd row takes the scheme's lighter
-// Selection.BackgroundAlternate where the scheme defines one (Nord Night and One
-// Dark Pro do); every other state is stateFill(), so hover stays faint, an
+// Selection fill for an item row. A selected odd row takes the scheme's
+// Selection.BackgroundAlternate where the scheme defines one (all five do; the
+// step is darker on Nightshift, Dayshift and Nord Day, lighter on Nord Night and
+// One Dark Pro); every other state is stateFill(), so hover stays faint, an
 // inactive window's selection stays grey and a disabled row stays muted.
 QColor MTNightshiftStyle::selectionFill(const QStyleOptionViewItem *item) const
 {
@@ -101,16 +102,17 @@ QColor MTNightshiftStyle::schemeAlternateSelection() const
     if (path.isEmpty()) {
         // KConfig cascades kdeglobals: the user's copy carries the expanded colour
         // groups and a hash, while the active scheme name sits in the kdedefaults
-        // layer plasma-apply-lookandfeel writes to. Qt lists the user directory
-        // first, so the first match has the same precedence KConfig gives it.
-        QString name;
+        // layer plasma-apply-lookandfeel writes to. That layer is read explicitly
+        // after the search path rather than relied on through XDG_CONFIG_DIRS, which
+        // only a Plasma-launched process has (systemd user units and SSH-launched
+        // apps do not) — without this tier they fell back to the plain highlight.
+        QStringList candidates;
         const QStringList configDirs = QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation);
         for (const QString &dir : configDirs) {
-            name = schemeEntry(dir + QStringLiteral("/kdeglobals"), QStringLiteral("General"), QStringLiteral("ColorScheme"));
-            if (!name.isEmpty()) {
-                break;
-            }
+            candidates << dir + QStringLiteral("/kdeglobals");
         }
+        candidates << QStandardPaths::locateAll(QStandardPaths::GenericConfigLocation, QStringLiteral("kdedefaults/kdeglobals"));
+        const QString name = firstSchemeName(candidates);
         if (name.isEmpty()) {
             return QColor();
         }

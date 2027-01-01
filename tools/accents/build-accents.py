@@ -85,10 +85,12 @@ def read_scheme(path: Path) -> tuple[list[str], dict[str, dict[str, str]]]:
     return lines, groups
 
 
-def write_scheme(path: Path, lines: list[str], groups: dict[str, dict[str, str]], replaced: dict[str, dict[str, str]]) -> None:
-    """Rewrites only the entries in `replaced` so the base file's layout survives."""
+def render_scheme(lines: list[str], replaced: dict[str, dict[str, str]]) -> str:
+    """Rewrites only the entries in `replaced` so the base file's layout survives,
+    and fails if any requested entry has no line to replace."""
     out: list[str] = []
     current = ""
+    written: set[tuple[str, str]] = set()
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
@@ -97,8 +99,13 @@ def write_scheme(path: Path, lines: list[str], groups: dict[str, dict[str, str]]
             key = stripped.split("=", 1)[0]
             if key in replaced.get(current, {}):
                 line = f"{key}={replaced[current][key]}"
+                written.add((current, key))
         out.append(line)
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    wanted = {(group, key) for group, entries in replaced.items() for key in entries}
+    missing = sorted(wanted - written)
+    if missing:
+        raise SystemExit(f"base scheme lacks {', '.join(f'{g}/{k}' for g, k in missing)}; nothing written")
+    return "\n".join(out) + "\n"
 
 
 # ---- derivation ----
@@ -172,7 +179,7 @@ def derive(base_groups: dict[str, dict[str, str]], accent: tuple[int, int, int])
     return replaced
 
 
-def build(variant: str, accent_name: str) -> tuple[Path, str]:
+def build(variant: str, accent_name: str) -> tuple[Path, str, str]:
     stem, display = BASES[variant]
     accent = parse_hex(PRESETS[(variant, accent_name)])
     base = SCHEMES / f"{stem}.colors"
@@ -180,28 +187,29 @@ def build(variant: str, accent_name: str) -> tuple[Path, str]:
     target = SCHEMES / f"{stem}-{ACCENTS[accent_name]}.colors"
     replaced = derive(groups, accent)
     replaced.setdefault("General", {})["Name"] = f"{display} {ACCENTS[accent_name]}"
-    write_scheme(target, lines, groups, replaced)
+    text = render_scheme(lines, replaced)
     fill = replaced["Colors:Selection"]["BackgroundNormal"]
-    return target, (f"{display} {ACCENTS[accent_name]} <- accent {PRESETS[(variant, accent_name)]}, "
-                    f"selection fill rgb({fill}), roles in {len(replaced)} groups")
+    return target, text, (f"{display} {ACCENTS[accent_name]} <- accent {PRESETS[(variant, accent_name)]}, "
+                          f"selection fill rgb({fill}), roles in {len(replaced)} groups")
 
 
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     failures = 0
     for (variant, accent_name) in PRESETS:
-        target = SCHEMES / f"{BASES[variant][0]}-{ACCENTS[accent_name]}.colors"
+        target, text, summary = build(variant, accent_name)
         if check:
+            # Read-only: the committed file is compared in memory and never rewritten,
+            # so a drift leaves the evidence in place for git diff.
             before = target.read_text(encoding="utf-8") if target.exists() else ""
-            written, _ = build(variant, accent_name)
-            if written.read_text(encoding="utf-8") != before:
-                print(f"DRIFT {target.name}: regenerate with tools/accents/build-accents.py")
+            if text != before:
+                print(f"DRIFT {target.name} ({'missing' if target.exists() else 'absent'} on disk): regenerate with tools/accents/build-accents.py")
                 failures += 1
             else:
                 print(f"  unchanged {target.name}")
         else:
-            written, summary = build(variant, accent_name)
-            print(f"wrote {written.relative_to(ROOT)}: {summary}")
+            target.write_text(text, encoding="utf-8")
+            print(f"wrote {target.relative_to(ROOT)}: {summary}")
     if failures:
         return 1
     if not check:
