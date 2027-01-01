@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: LGPL-2.0-or-later
 """Generates Konsole colour schemes from the suite's KDE schemes.
 
-Usage: build-konsole.py            write dist-free schemes into build/konsole/
-       build-konsole.py --check    fail if a committed scheme drifted
+Usage: build-konsole.py            write the schemes into konsole/ (tracked)
+       build-konsole.py --check    fail if a tracked scheme is missing or drifted
 
 Every color-schemes/MT-*.colors (variants and accent presets alike) becomes a Konsole
 colorscheme: the background and ink come from the Window group, the eight terminal
@@ -23,9 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMES = ROOT / "color-schemes"
-OUT = ROOT / "build" / "konsole"
-
-FLOORS = {"text": 4.66}
+OUT = ROOT / "konsole"
 
 
 def luminance(rgb):
@@ -51,8 +49,11 @@ def parse(text):
     return groups
 
 
-def rgb(text):
-    return tuple(int(v) for v in text.split(","))
+def rgb(text, where=""):
+    try:
+        return tuple(int(v.strip()) for v in text.split(","))
+    except ValueError:
+        raise SystemExit(f"{where}: not an r,g,b value: {text!r}")
 
 
 def scheme_files():
@@ -61,6 +62,11 @@ def scheme_files():
 
 def render(path: Path) -> str:
     groups = parse(path.read_text(encoding="utf-8"))
+    def role(group, key):
+        try:
+            return groups[group][key]
+        except KeyError:
+            raise SystemExit(f"{path.name}: missing [{group}] {key}")
     window = groups["Colors:Window"]
     bg = rgb(window["BackgroundNormal"])
     ink = rgb(window["ForegroundNormal"])
@@ -69,13 +75,18 @@ def render(path: Path) -> str:
 
     roles = {
         0: bg,
-        1: rgb(window["ForegroundNegative"]),
-        2: rgb(window["ForegroundPositive"]),
-        3: rgb(window["ForegroundNeutral"]),
-        4: rgb(groups["Colors:Selection"]["BackgroundNormal"]),
-        5: rgb(window["ForegroundVisited"]),
-        6: rgb(groups["Colors:View"]["ForegroundLink"]),
-        7: rgb(groups["Colors:Header"]["ForegroundNormal"]),
+        1: rgb(role("Colors:Window", "ForegroundNegative")),
+        2: rgb(role("Colors:Window", "ForegroundPositive")),
+        3: rgb(role("Colors:Window", "ForegroundNeutral")),
+        # Color4 is the Selection accent: the terminal blue is the theme accent
+        # by design. On the amber and teal presets its contrast against the
+        # Window background sits below the text floor (3.08-3.36:1) - the same
+        # known accent exception as the Qt side, where the Selection fill is a
+        # surface, not ink. Measured values live in validation.md.
+        4: rgb(role("Colors:Selection", "BackgroundNormal")),
+        5: rgb(role("Colors:Window", "ForegroundVisited")),
+        6: rgb(role("Colors:View", "ForegroundLink")),
+        7: rgb(role("Colors:Header", "ForegroundNormal")),
     }
     goal = (255, 255, 255) if dark else (0, 0, 0)
     lines = []
@@ -102,8 +113,12 @@ def main(argv):
         text = render(path)
         target = OUT / f"{path.stem}.colorscheme"
         if check:
-            before = target.read_text(encoding="utf-8") if target.exists() else ""
-            if text != before:
+            # The schemes are committed next to the generator (like the accent
+            # presets); --check distinguishes a missing file from drifted content.
+            if not target.exists():
+                print(f"MISSING {target.name}: regenerate with tools/konsole/build-konsole.py")
+                failures += 1
+            elif target.read_text(encoding="utf-8") != text:
                 print(f"DRIFT {target.name}: regenerate with tools/konsole/build-konsole.py")
                 failures += 1
             else:

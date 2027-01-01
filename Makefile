@@ -67,6 +67,7 @@ AURORAE_DIR := $(HOME)/.local/share/aurorae/themes
 DESKTHEME_DIR := $(HOME)/.local/share/plasma/desktoptheme
 LF_DIR := $(HOME)/.local/share/plasma/look-and-feel
 PROBE_CACHE := $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/mt-nightshift-probe
+KONSOLE_DIR := $(HOME)/.local/share/konsole
 MOC := $(shell pkg-config --variable=libexecdir Qt6Core)/moc
 QT_CFLAGS := $(shell pkg-config --cflags Qt6Widgets)
 QT_LIBS := $(shell pkg-config --libs Qt6Widgets)
@@ -106,7 +107,9 @@ release-check: check
 # Usage: make bump VERSION=1.9.0
 bump:
 	@test -n "$(VERSION)" || { echo "usage: make bump VERSION=x.y.z"; exit 1; }
+	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must be x.y.z"; exit 1; }
 	@old=$$(./tools/packaging/build-packages.py --version); \
+	[ -n "$$old" ] || { echo "manifests disagree; fix the versions first"; exit 1; }; \
 	[ "$$old" != "$(VERSION)" ] || { echo "already at $(VERSION)"; exit 1; }; \
 	for f in themes/mt-*/metadata.json themes/aurorae/*/metadata.desktop \
 			application-style/CMakeLists.txt; do \
@@ -373,9 +376,8 @@ apply-install:
 	install -m 644 color-schemes/*.colors $(SCHEME_DIR)/
 	# Konsole colour schemes: generated from every scheme (variants and presets);
 	# pick one per profile under Konsole > Edit Profile > Appearance.
-	install -d $(HOME)/.local/share/konsole
-	python3 tools/konsole/build-konsole.py >/dev/null
-	install -m 644 build/konsole/*.colorscheme $(HOME)/.local/share/konsole/
+	install -d $(KONSOLE_DIR)
+	install -m 644 konsole/*.colorscheme $(KONSOLE_DIR)/
 	# Copied whole, never a file list: an explicit list silently missed new slots
 	# twice (the palette, then widgets/background).
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
@@ -400,7 +402,7 @@ uninstall:
 	@set -e; for style in mt-nightshift mt-dayshift mt-nord-night mt-nord-day \
 			mt-one-dark-pro; do rm -rf -- "$(DESKTHEME_DIR)/$$style"; done
 	@for f in color-schemes/*.colors; do rm -f -- "$(SCHEME_DIR)/$$(basename $$f)"; done
-	@for f in color-schemes/MT-*.colors; do rm -f -- "$$(HOME)/.local/share/konsole/$$(basename $${f%.colors}).colorscheme"; done
+	@for f in color-schemes/MT-*.colors; do rm -f -- "$(KONSOLE_DIR)/$$(basename $${f%.colors}).colorscheme"; done
 	@set -e; for theme in MTNightshift MTDayshift MTNordNight MTNordDay \
 			MTOneDarkPro; do rm -rf -- "$(AURORAE_DIR)/$$theme"; done
 	@set -e; for laf in com.mayanktaker.mt-nightshift.desktop \

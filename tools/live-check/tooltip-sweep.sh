@@ -22,10 +22,7 @@ while [ "$x" -le "$x_to" ]; do
   case "$hit" in
     *changed*) echo "x=$x: $hit";;
   esac
-  case "$hit" in
-    *"changed "*[^0-9]*[0-9]*" px"*) : ;;
-  esac
-  # A tooltip is a compact blob; the sweep prints every stop and leaves the files.
+  # A tooltip is a compact blob; every stop is printed and the captures kept.
   x=$((x + step))
 done
 echo "sweep done; captures in $C (compare with diffbox.py against sweep-base.png)"
